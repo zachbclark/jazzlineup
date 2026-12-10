@@ -3,6 +3,7 @@ import { CITIES, citySlug, setClock24, fmtSets } from '../api';
 import CitySwitcher from '../components/CitySwitcher';
 import SearchBox from '../components/SearchBox';
 import { loadIndex, loadMonth, loadAllMonths, loadMusicians, norm, musicianKey, showMatches, titleNames, groupRuns } from './history';
+import Wordmark from '../components/Wordmark';
 
 // The archive: every past show since July 21, 2026, with who played.
 // Its own page at /archive/<city>[/YYYY-MM[-DD]][?q=name]. The URL is the
@@ -129,9 +130,7 @@ export default function ArchivePage() {
     <div className="app archive">
       <header className="topbar">
         <div className="brand">
-          <a className="brand-link" href={'/' + citySlug(city)} aria-label="Jazz Lineup home">
-            <span className="brand-note">&#9835;</span> Jazz<span className="brand-accent">Lineup</span>
-          </a>
+          <Wordmark href={'/' + citySlug(city)} />
           <CitySwitcher city={city} onChange={changeCity} />
         </div>
         <SearchBox query={query} onChange={setQuery} />

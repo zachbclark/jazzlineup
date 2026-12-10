@@ -24,7 +24,8 @@ look under this bar.
 
 Standing directives from Zach, in order:
 1. NYC takes priority. Always.
-2. Clean UI is paramount. Black + gold (#e8b458), venue-color chips.
+2. Clean UI is paramount. Black + Bordeaux (#7f1f2c) fills, the Cabernet
+   (#751e2c) logo, white text, glowing venue-color chips (2026-12-09).
 3. The em dash is BANNED from user-facing copy (reads as AI). Join with
    " · " or rewrite the sentence.
 4. Personnel (who's on the bandstand) is a core feature, not a nicety.
@@ -246,9 +247,19 @@ _turntable, _wixevents, _fr (French dates).
 
 ## Frontend conventions
 
-Black surface, gold accent #e8b458, venue-color chips (colors live in the
-registry with a comment explaining each choice; keep hues distinct WITHIN a
-city — that's the collision domain). Serif wordmark (Abril Fatface); the
+Black surface. Brand (picked in the style lab, 2026-12-09; tokens at the
+top of styles.css): Bordeaux #7f1f2c for fills, borders and the selected
+day; Cabernet #751e2c is the trademark and lives ONLY on the logo (and the
+tab icon, share card); text that used to be gold is white (#f2f0ec); the
+save stars stay the old gold #e8b458 so starring is easy to spot; All / My
+clubs light up grey, no color, so the venue chips are the one glowing thing.
+Venue chips sit on near-black wells tinted and glowing in their own color
+(colors live in the registry with a comment explaining each choice; keep
+hues distinct WITHIN a city — that's the collision domain). The wordmark
+runs a left-to-right mosaic of shades of the main color on load and every
+45s (wordmark.js; off for reduced motion). Never put big data (a data:
+URL) in a CSS custom property: it got re-read every frame and the cascade
+dropped to ~20fps. The style lab (localhost, ?lab) is where looks get tried. Serif wordmark (Abril Fatface); the
 city is part of the wordmark ("Jazz Lineup NYC ▾") and IS the switcher.
 First-visit whisper "← choose your city" shows once (jl.cityhint flag).
 ⓘ tips popover in the header documents the hidden features.
@@ -261,7 +272,7 @@ appears when the view differs from the saved set) writes jl.mine.<city>;
 "My clubs" applies it and is the landing view when it exists ("most use
 possible" — Zach). Legacy jl.active.<city> keys (the pre-Save-picks
 auto-persisted selection) are adopted as the initial My clubs on load.
-Control-chip grammar: dashed = offer, solid gold = active view.
+Control-chip grammar: dashed = offer, solid = active view.
 Drag-to-reorder with FLIP glide (mouse: 6px threshold;
 touch: 300ms press-and-hold). FLIP animates ONLY during active drag — any
 other layout change snaps (animating borough switches made chips slide
@@ -286,8 +297,7 @@ localStorage keys: jl.city, jl.mine.<city> (My clubs; jl.active.<city> is
 its read-only legacy fallback), jl.order.<city>.<scope>, jl.cityhint.
 All optional; the app works with storage blocked.
 
-Footer: updated-ago, counts, gold tip jar (ko-fi.com/jazzlineup — the
-footer's ONLY gold), suggest-a-venue mailto (zachbclark+jazzlineup@
+Footer: updated-ago, counts, tip jar (ko-fi.com/jazzlineup), suggest-a-venue mailto (zachbclark+jazzlineup@
 gmail.com, assembled at runtime so the address isn't a scannable literal;
 subject/body prefilled, city prefilled from current view).
 
