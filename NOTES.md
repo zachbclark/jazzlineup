@@ -252,6 +252,10 @@ color cascade on the logo. First outside reactions: "where is the gold" and
 "I can't read JazzLineup on the black background on mobile." Reverted.
 
 - Gold is the brand people know. A new color has to add to it, not replace it.
+- The venue chips are the site's real source of color (Zach, 2026-12-10).
+  The brand color matters less than getting each chip's color right. Next:
+  go venue by venue and correct the chip colors (true to each room, distinct
+  within a city).
 - The logo has to read at a glance on a phone. Cabernet #751e2c on #121212
   is about 1.7:1. WCAG's 3:1 for large text is a floor, not a target for a
   logo: aim for 4.5:1 or more. The resting glow that would have helped was
