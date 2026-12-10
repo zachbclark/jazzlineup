@@ -177,6 +177,10 @@ const LOOKS = [
   // mosaic cascade left to right, on load then every 10s.
   { id: 'zach-1209', name: 'Your pick', note: 'cocoa fills, raspberry trademark (Dec 9)', accent: '#6f5a58', trademark: '#e0607f', stage: 'off', chipGlow: 0.6,
     light: { colors: 'family', spread: 35, fill: 'tiles', tile: 3, smooth: 0.35, flicker: 0.2, every: 10, twinkles: 2, hold: 1.4 } },
+  // his second saved pick, same day: soft mauve fills, Garnet glow
+  // trademark, a softer cascade (smoother, less flicker, one twinkle)
+  { id: 'zach-1209b', name: 'Your pick 2', note: 'mauve fills, garnet trademark (Dec 9)', accent: '#d4b8c8', trademark: '#d45563', stage: 'off', chipGlow: 0.6,
+    light: { colors: 'family', spread: 35, fill: 'tiles', tile: 3, smooth: 0.63, flicker: 0.18, every: 10, twinkles: 1, hold: 1.4 } },
   { id: 'merlot', name: 'Merlot', note: 'rich red, wine mosaic', accent: '#b04a5a', stage: 'off', chipGlow: 0.6,
     light: { colors: 'family', spread: 40, twinkles: 2, smooth: 0.3, flicker: 0.25, every: 10, hold: 1.2 } },
   { id: 'oxblood', name: 'Oxblood', note: 'deeper, browner red', accent: '#8f3a3f', stage: 'off', chipGlow: 0.6,
