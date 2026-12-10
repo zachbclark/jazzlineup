@@ -167,10 +167,16 @@ const POOLS = {
   // complement, for a cool pop. Brightened, since each flare is lit glass.
   rosewood: ['#e0868c', '#e0868c', '#f0a8ac', '#ff6f92', '#ffc9a0', '#ffd98a', '#fff3e6', '#7fd4c8'],
 };
-const DEFAULTS = { glow: 'mosaic', dir: 'ltr', colors: 'family', spread: 40, fill: 'tiles', tile: 3, smooth: 0.3, flicker: 0.3, every: 10, twinkles: 2, hold: 1.2 };
+const DEFAULTS = { glow: 'mosaic', dir: 'ltr', colors: 'family', spread: 35, fill: 'tiles', tile: 3, smooth: 0.35, flicker: 0.2, every: 10, twinkles: 2, hold: 1.4 };
 
 // Looks: finished starting points on black. Pick one, then tune.
 const LOOKS = [
+  // Zach's saved pick, 2026-12-09 ("i want to save this"): a muted cocoa
+  // main color on fills (#6f5a58, light text on it reads 5.9:1), Raspberry
+  // as the trademark (star, "Lineup", text; 5.5:1 on black), and the tile
+  // mosaic cascade left to right, on load then every 10s.
+  { id: 'zach-1209', name: 'Your pick', note: 'cocoa fills, raspberry trademark (Dec 9)', accent: '#6f5a58', trademark: '#e0607f', stage: 'off', chipGlow: 0.6,
+    light: { colors: 'family', spread: 35, fill: 'tiles', tile: 3, smooth: 0.35, flicker: 0.2, every: 10, twinkles: 2, hold: 1.4 } },
   { id: 'merlot', name: 'Merlot', note: 'rich red, wine mosaic', accent: '#b04a5a', stage: 'off', chipGlow: 0.6,
     light: { colors: 'family', spread: 40, twinkles: 2, smooth: 0.3, flicker: 0.25, every: 10, hold: 1.2 } },
   { id: 'oxblood', name: 'Oxblood', note: 'deeper, browner red', accent: '#8f3a3f', stage: 'off', chipGlow: 0.6,
@@ -354,7 +360,7 @@ html[data-lab-acctext] .chip-star.starred { text-shadow: 0 0 8px color-mix(in sr
 .style-lab h4 { margin: 0 0 6px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; }
 .style-lab h4 small { color: #888; font-weight: 400; }
 .style-lab .h { margin: 12px 0 4px; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: #8d8d8d; }
-.style-lab .looks { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+.style-lab .looks { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .style-lab .looks button { text-align: left; padding: 6px 7px; background: #161616; color: #eee; border: 1px solid #2e2e2e; border-radius: 8px; font-size: 11.5px; line-height: 1.25; }
 .style-lab .looks button.on { border-color: #ddd; }
 .style-lab .looks button i { display: block; font-style: normal; color: #8a8a8a; font-size: 10.5px; margin-top: 2px; }
@@ -453,10 +459,10 @@ const letterCount = () => (document.querySelector('.brand-link')?.textContent ??
 function StyleLab() {
   const saved = load();
   const [open, setOpen] = useState(saved.open ?? true);
-  const [look, setLook] = useState(saved.look ?? 'merlot');
-  const [accent, setAccent] = useState(/^#[0-9a-f]{6}$/i.test(saved.accent ?? '') ? saved.accent : '#b04a5a');
+  const [look, setLook] = useState(saved.look ?? 'zach-1209');
+  const [accent, setAccent] = useState(/^#[0-9a-f]{6}$/i.test(saved.accent ?? '') ? saved.accent : '#6f5a58');
   const [more, setMore] = useState(false); // "More colors" fold
-  const [trademark, setTrademark] = useState(/^#[0-9a-f]{6}$/i.test(saved.trademark ?? '') ? saved.trademark : null);
+  const [trademark, setTrademark] = useState(/^#[0-9a-f]{6}$/i.test(saved.trademark ?? '') ? saved.trademark : saved.accent ? null : '#e0607f');
   const [stage, setStage] = useState(STAGES.some(([v]) => v === saved.stage) ? saved.stage : 'off');
   const [chipGlow, setChipGlow] = useState(typeof saved.chipGlow === 'number' ? saved.chipGlow : 0.6);
   const [light, setLight] = useState({ ...DEFAULTS, ...(saved.light ?? {}), glow: 'mosaic', dir: 'ltr' });
@@ -545,7 +551,7 @@ function StyleLab() {
   const edit = (fn) => (v) => { setLook(null); setToday(false); fn(v); };
   const setL = (key) => edit((v) => setLight((l) => ({ ...l, [key]: v })));
   const applyLook = (lk) => {
-    setLook(lk.id); setToday(false); setAccent(lk.accent); setStage(lk.stage); setChipGlow(lk.chipGlow);
+    setLook(lk.id); setToday(false); setAccent(lk.accent); setTrademark(lk.trademark ?? null); setStage(lk.stage); setChipGlow(lk.chipGlow);
     setLight({ ...DEFAULTS, ...lk.light }); setReplay((n) => n + 1);
   };
   const copyPicks = async () => {
