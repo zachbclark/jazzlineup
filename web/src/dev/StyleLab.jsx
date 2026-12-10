@@ -88,7 +88,9 @@ function accentTextCss() {
         && r.style?.getPropertyValue('color').trim() === 'var(--accent)') sels.push(r.selectorText);
     }
   }
-  return sels.length ? `html[data-lab-acctext] :is(${sels.join(', ')}) { color: var(--accent-text) !important; }` : '';
+  // :where keeps this catch-all at the lowest priority, so the specific
+  // trademark and gold-star rules below always win over it
+  return sels.length ? `html[data-lab-acctext] :where(${sels.join(', ')}) { color: var(--accent-text) !important; }` : '';
 }
 const onAccent = (acc) => (contrast(acc, '#14100a') >= contrast(acc, '#fff4f1') ? '#14100a' : '#fff4f1');
 const cssToHex = (c) => (c.startsWith('#') ? c : c.replace(/rgb\((\d+), (\d+), (\d+)\)/, (_, r, g, b) => '#' + [r, g, b].map((x) => (+x).toString(16).padStart(2, '0')).join('')));
@@ -105,7 +107,7 @@ const MAIN_FAMILY = ['Deep reds and browns', [
 ]];
 const FAMILIES = [
   ['Neutrals', [
-    ['Linen', '#f3ebe0'], ['Bone', '#e6dccf'], ['Parchment', '#efe3cc'], ['Oat', '#e2d3b8'], ['Sand', '#d9c4a5'], ['Stone', '#cfc6bc'],
+    ['White', '#f2f0ec'], ['Soft white', '#e8e6e1'], ['Linen', '#f3ebe0'], ['Bone', '#e6dccf'], ['Parchment', '#efe3cc'], ['Oat', '#e2d3b8'], ['Sand', '#d9c4a5'], ['Stone', '#cfc6bc'],
     ['Greige', '#c4bab0'], ['Taupe', '#bfa99a'], ['Ash rose', '#c9b0aa'], ['Mushroom', '#a8968a'], ['Fog', '#c8c6c2'], ['Chalk', '#ecebe6'],
   ]],
   ['Metals', [
@@ -129,7 +131,17 @@ const FAMILIES = [
     ['Teal', '#4fc4cf'], ['Sky', '#6fb8ff'], ['Sapphire', '#8f9cff'], ['Amethyst', '#b48cff'], ['Orchid', '#e08ae6'], ['Neon red', '#ff5a5f'],
   ]],
 ];
-const ALL_ACCENTS = [MAIN_FAMILY, ...FAMILIES].flatMap(([, list]) => list);
+// (2026-12-09: "need more deeeeep colors to work through"). A grid: seven
+// hues from black cherry to walnut brown (columns), each at four depths
+// from deep to nearly black (rows). OKLCH, so each row is evenly dark.
+// Chroma eases off as the color gets darker so the darkest stay rich,
+// not muddy. All on the red-to-brown side: no pinks, no purples.
+// [name, hue, chroma scale]: browns get less chroma so they stay brown,
+// not orange
+const DEEP_HUES = [['Black cherry', 10, 1], ['Burgundy', 17, 1], ['Wine', 23, 1], ['Oxblood', 29, 0.85], ['Mahogany', 36, 0.65], ['Chestnut', 46, 0.5], ['Walnut', 56, 0.4]];
+const DEEP_DEPTHS = [['Deep', 0.4, 0.13], ['Dark', 0.34, 0.115], ['Darker', 0.28, 0.095], ['Midnight', 0.22, 0.07]];
+const DEEP_GRID = DEEP_DEPTHS.flatMap(([d, L, C]) => DEEP_HUES.map(([h, H, k]) => [`${d} ${h.toLowerCase()}`, oklchToHex(L, C * k, H)]));
+const ALL_ACCENTS = [MAIN_FAMILY, ['Deeper', DEEP_GRID], ...FAMILIES].flatMap(([, list]) => list);
 
 // A soft pool of light behind the header, like a stage light. It sits only
 // at the top, so it adds atmosphere without tinting anything you read.
@@ -220,6 +232,10 @@ const DEFAULTS = { glow: 'mosaic', dir: 'ltr', colors: 'family', spread: 35, fil
 
 // Looks: finished starting points on black. Pick one, then tune.
 const LOOKS = [
+  // (2026-12-09) the trademark on the logo and saved stars, all text white,
+  // wine on the buttons, gradient All / My clubs
+  { id: 'wine-logo', name: 'Wine, white text', note: 'wine logo + stars, white dates', accent: '#89202b', trademark: '#89202b', scope: 'logo', stage: 'off', chipGlow: 0.6,
+    light: { colors: 'trademark', spread: 30, fill: 'tiles', tile: 3, smooth: 0.35, flicker: 0.2, every: 10, twinkles: 2, hold: 1.4 } },
   // Zach's saved pick, 2026-12-09 ("i want to save this"): a muted cocoa
   // main color on fills (#6f5a58, light text on it reads 5.9:1), Raspberry
   // as the trademark (star, "Lineup", text; 5.5:1 on black), and the tile
@@ -276,12 +292,19 @@ function frames(name, prop, period, pts) {
 // color a letter shows, --g the pop of light.
 // The mosaic tile image: square tiles in random palette shades, no tile
 // the same as the one to its left or above. Drawn at screen resolution.
-function mosaicTexture(pool, tile) {
-  const size = 480;
+// soft (2026-12-09: "i don't like the cracks in the color changing, i'd
+// like it smoother"): bigger patches, drawn on a larger canvas and then
+// blurred into each other, so the colors melt together with no hard edges.
+// The extra margin keeps the blur from fading out at the image's edge.
+function mosaicTexture(pool, tile, soft = false) {
+  const size = 320; // plenty for a ~200px word, and a quarter of the pixels
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const cv = Object.assign(document.createElement('canvas'), { width: size * dpr, height: size * dpr });
+  const pad = soft ? 40 : 0;
+  const cell = soft ? tile * 4 : tile;
+  const cv = Object.assign(document.createElement('canvas'), { width: (size + 2 * pad) * dpr, height: (size + 2 * pad) * dpr });
   const cx = cv.getContext('2d');
-  const n = Math.ceil(size / tile);
+  const n = Math.ceil((size + 2 * pad) / cell);
+  tile = cell;
   const grid = [];
   for (let y = 0; y < n; y++) {
     grid.push([]);
@@ -296,8 +319,17 @@ function mosaicTexture(pool, tile) {
       cx.fillRect(x * tile * dpr, y * tile * dpr, Math.ceil(tile * dpr), Math.ceil(tile * dpr));
     }
   }
-  return { url: cv.toDataURL('image/png'), size: `${size}px ${size}px` };
+  if (!soft) return { canvas: cv, size: `${size}px ${size}px` };
+  const out = Object.assign(document.createElement('canvas'), { width: size * dpr, height: size * dpr });
+  const ox = out.getContext('2d');
+  ox.filter = `blur(${(tile * 0.55 * dpr).toFixed(1)}px)`;
+  ox.drawImage(cv, -pad * dpr, -pad * dpr);
+  return { canvas: out, size: `${size}px ${size}px` };
 }
+// The texture goes in as a short blob: URL. It used to be an inline data:
+// URL (hundreds of KB) in a CSS variable on <html>, and the browser re-read
+// that string on every animation frame: the smooth fill ran ~20fps.
+let mosaicUrl = null;
 function mosaicPool(light, accent, venueColors, tm) {
   if (light.colors === 'trademark') {
     const [, C, H] = hexToOklch(tm);
@@ -350,6 +382,12 @@ function lightCss(light, n, pool) {
         ...Array.from({ length: 13 }, (_, j) => [s + rise + h + (fall * j) / 12, 1 - ease(j / 12)]),
       ]);
       out.push(frames(`lab-m${k}`, '--m', period, [...mts, [period, 0]]));
+      // the texture layer fades on plain opacity (same curve), which the
+      // browser can run without redrawing the letters every frame
+      // (2026-12-09: "it's so jerky now"; the smooth fill dropped to ~20fps
+      // when its fade and pop went through a filter + custom property)
+      out.push(frames(`lab-o${k}`, 'opacity', period, [...mts, [period, 0]]));
+      if (light.fill === 'tiles' || light.fill === 'blend') out.push(`html[data-lab-glow=mosaic] .lab-l[data-k="${k}"]::after { animation: lab-o${k} ${period.toFixed(2)}s linear 1 both; }`);
       // hold each flare's color from just before it starts until the next one
       const cs = fls.map(({ s, c }, j) => `${(((j ? s - 0.02 : 0) / period) * 100).toFixed(3)}%, ${((((fls[j + 1]?.s ?? period + 0.02) - 0.03) / period) * 100).toFixed(3)}% { --mc: ${c}; }`);
       out.push(`@keyframes lab-mc${k} { ${cs.join(' ')} 100% { --mc: ${fls.at(-1).c}; } }`);
@@ -362,9 +400,9 @@ function lightCss(light, n, pool) {
       color: color-mix(in srgb, #fff8f2 calc(var(--g) * 38%), color-mix(in srgb, var(--mc) calc(var(--m) * 100%), var(--lab-base)));
       text-shadow: 0 0 calc(2px + 8px * var(--g)) color-mix(in srgb, var(--mc) calc((var(--m) * 45 + var(--g) * 50) * 1%), transparent),
         0 0 calc(8px + 24px * var(--g)) color-mix(in srgb, var(--mc) calc((var(--m) * 22 + var(--g) * 45) * 1%), transparent),
-        0 0 4px color-mix(in srgb, var(--tm-glow, var(--accent)) calc(var(--r) * (1 - var(--m)) * 55%), transparent),
-        0 0 12px color-mix(in srgb, var(--tm-glow, var(--accent)) calc(var(--r) * (1 - var(--m)) * 25%), transparent); }`);
-    if (light.fill === 'tiles') {
+        0 0 4px color-mix(in srgb, var(--tm-glow, var(--accent)) calc(var(--r) * var(--rest, 0) * (1 - var(--m)) * 55%), transparent),
+        0 0 12px color-mix(in srgb, var(--tm-glow, var(--accent)) calc(var(--r) * var(--rest, 0) * (1 - var(--m)) * 25%), transparent); }`);
+    if (light.fill === 'tiles' || light.fill === 'blend') {
       // (2026-12-09: "every single pixel full of color, like a mosaic").
       // A copy of the letter sits on top, filled with a tile image made from
       // the palette (each letter shows its own patch of it). It fades in
@@ -372,7 +410,7 @@ function lightCss(light, n, pool) {
       out.push(`html[data-lab-glow=mosaic] .lab-l::after { content: attr(data-ch); position: absolute; left: 0; top: 0;
         background-image: var(--mosaic); background-size: var(--mosaic-size); background-position: var(--mx) var(--my);
         -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-        opacity: var(--m); filter: brightness(calc(1 + var(--g) * 0.3)) saturate(calc(1 + var(--g) * 0.6)); pointer-events: none; }`);
+        opacity: 0; will-change: opacity; pointer-events: none; }`);
     }
   }
   return out.join('\n');
@@ -388,8 +426,11 @@ const CSS = `
 .lab-l { display: inline-block; position: relative; white-space: pre; --g: 0; --w: 0.3;
   color: color-mix(in srgb, var(--lab-peak) calc(var(--g) * 100%), var(--lab-base));
   --halo: var(--tm-glow, var(--accent));
-  text-shadow: 0 0 calc(3px + (2px + 7px * var(--w)) * var(--g)) color-mix(in srgb, var(--halo) calc((var(--r) * 60 + var(--g) * 40) * 1%), transparent),
-    0 0 calc(12px + (32px * var(--w) - 2px) * var(--g)) color-mix(in srgb, var(--halo) calc((var(--r) * 35 + var(--g) * (55 + 10 * var(--w))) * 1%), transparent),
+  /* --rest: how much the letters glow between cascades. 0 by default: a
+     bright halo around a dark letter reads as blur (2026-12-09: "Lineup is
+     blurry across all colors") */
+  text-shadow: 0 0 calc(3px + (2px + 7px * var(--w)) * var(--g)) color-mix(in srgb, var(--halo) calc((var(--r) * var(--rest, 0) * 60 + var(--g) * 40) * 1%), transparent),
+    0 0 calc(12px + (32px * var(--w) - 2px) * var(--g)) color-mix(in srgb, var(--halo) calc((var(--r) * var(--rest, 0) * 35 + var(--g) * (55 + 10 * var(--w))) * 1%), transparent),
     0 0 calc(64px * var(--w) * var(--g)) color-mix(in srgb, var(--halo) calc(var(--w) * var(--g) * 60%), transparent); }
 @media (prefers-reduced-motion: reduce) { html[data-lab-glow] .lab-l { animation: none !important; } }
 /* stage light: a soft pool of light behind the header, scrolls away */
@@ -404,13 +445,26 @@ html[data-lab-chips] .chip.on { background: color-mix(in srgb, var(--vc) 16%, #0
   box-shadow: 0 0 5px ${mix(60)}, 0 0 16px ${mix(40)}, 0 0 30px ${mix(18)} !important; }
 /* the collapsed chip bar clips its edges; clip-path gives the halo room,
    and chips past the second row stay hidden so their glow can't smudge */
-html[data-lab-chips] .filterbar.collapsible.collapsed { overflow: visible; clip-path: inset(-30px); }
+/* bottom edge cut right at the bar (2026-12-09 bug: switching All / My
+   clubs reflowed the chips, and for a frame a third-row chip showed in the
+   30px of glow room below the bar, over "Show all venues"). Top and sides
+   keep the glow room. */
+html[data-lab-chips] .filterbar.collapsible.collapsed { overflow: visible; clip-path: inset(-30px -30px -3px -30px); }
 html[data-lab-chips] .filterbar.collapsed .chip[data-lab-hide] { visibility: hidden; }
+/* (2026-12-09: "i did like the color gradient buttons for All and My
+   clubs") the lit picks pill takes a gradient of the trademark's reds */
+html[data-lab-pills=grad] .picks-btn.on { background: linear-gradient(100deg, var(--pill-0), var(--pill-1) 55%, var(--pill-2)); border-color: transparent;
+  color: #fff4f1; box-shadow: 0 0 14px color-mix(in srgb, var(--pill-2) 40%, transparent); }
+html[data-lab-pills=grad] .picks-btn.on .picks-star { color: #fff4f1; }
+/* (2026-12-09: "All and My clubs should be fully neutral because the venue
+   chips are so beautiful and glowy") no color, no glow, so the chips below
+   are the only lit thing in that area. The My clubs star stays gold. */
+html[data-lab-pills=quiet] .picks-btn.on { background: var(--pill-grey, #4a4a4a); border-color: color-mix(in srgb, var(--pill-grey, #4a4a4a), #fff 30%); color: #fff; box-shadow: none; }
+html[data-lab-pills=white] .picks-btn.on { background: #ece9e4; border-color: #ece9e4; color: #14100a; box-shadow: none; }
+html:is([data-lab-pills=quiet], [data-lab-pills=white]) .picks-btn:not(.on):hover { border-color: #8a8a8a !important; color: #f2f0ec !important; }
 /* a saved venue's star glows softly in the trademark */
-html[data-lab-acctext] .chip-star.starred, html[data-lab-acctext] .picks-btn:not(.on) .picks-star {
-  text-shadow: 0 0 3px color-mix(in srgb, var(--tm-glow) 80%, transparent), 0 0 10px color-mix(in srgb, var(--tm-glow) 55%, transparent); }
 /* the wordmark's resting letters glow softly in the trademark's light */
-html[data-lab-acctext] :is(.brand-note, .brand-accent, .city-badge) { text-shadow: 0 0 4px color-mix(in srgb, var(--tm-glow) 55%, transparent), 0 0 14px color-mix(in srgb, var(--tm-glow) 25%, transparent); }
+html[data-lab-tm] :is(.brand-note, .brand-accent), html[data-lab-city] .city-badge { text-shadow: 0 0 4px color-mix(in srgb, var(--tm-glow) calc(var(--rest, 0) * 55%), transparent), 0 0 14px color-mix(in srgb, var(--tm-glow) calc(var(--rest, 0) * 25%), transparent); }
 .style-lab .tm { background: #121212; border: 1px solid #2a2a2a; border-radius: 10px; padding: 10px; display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 .style-lab .tm .bigstar { font-size: 34px; line-height: 1; }
 .style-lab .tm .word { font-family: 'Abril Fatface', Georgia, serif; font-size: 22px; }
@@ -455,7 +509,7 @@ html[data-lab-acctext] :is(.brand-note, .brand-accent, .city-badge) { text-shado
 // so the lab hides it and shows a split-up copy instead (lab only; the real
 // version would render the spans in App.jsx and ArchivePage.jsx). Resting
 // colors are today's: accent note + "Lineup", cream "Jazz".
-function setWordmark(on) {
+function setWordmark(on, continuous = false) {
   document.querySelectorAll('.lab-clone').forEach((c) => c.remove());
   document.querySelectorAll('.brand-link').forEach((a) => { a.style.display = ''; });
   if (!on) return;
@@ -488,6 +542,16 @@ function setWordmark(on) {
     copy.addEventListener('click', () => { copy.href = a.href; }); // href follows the city
     a.style.display = 'none';
     a.after(copy);
+    // smooth fill: one continuous pattern across the whole word, so there's
+    // no seam where one letter's patch meets the next
+    if (continuous) {
+      const y0 = Math.round(Math.random() * -300);
+      const x0 = Math.round(Math.random() * -100);
+      copy.querySelectorAll('.lab-l').forEach((s) => {
+        s.style.setProperty('--mx', `${x0 - s.offsetLeft}px`);
+        s.style.setProperty('--my', `${y0}px`);
+      });
+    }
   });
 }
 
@@ -524,10 +588,10 @@ const letterCount = () => (document.querySelector('.brand-link')?.textContent ??
 function StyleLab() {
   const saved = load();
   const [open, setOpen] = useState(saved.open ?? true);
-  const [look, setLook] = useState(saved.look ?? 'zach-1209');
-  const [accent, setAccent] = useState(/^#[0-9a-f]{6}$/i.test(saved.accent ?? '') ? saved.accent : '#6f5a58');
+  const [look, setLook] = useState(saved.look ?? 'wine-logo');
+  const [accent, setAccent] = useState(/^#[0-9a-f]{6}$/i.test(saved.accent ?? '') ? saved.accent : '#89202b');
   const [more, setMore] = useState(false); // "More colors" fold
-  const [trademark, setTrademark] = useState(/^#[0-9a-f]{6}$/i.test(saved.trademark ?? '') ? saved.trademark : saved.accent ? null : '#e0607f');
+  const [trademark, setTrademark] = useState(/^#[0-9a-f]{6}$/i.test(saved.trademark ?? '') ? saved.trademark : saved.accent ? null : '#89202b');
   const [stage, setStage] = useState(STAGES.some(([v]) => v === saved.stage) ? saved.stage : 'off');
   const [chipGlow, setChipGlow] = useState(typeof saved.chipGlow === 'number' ? saved.chipGlow : 0.6);
   const [light, setLight] = useState({ ...DEFAULTS, ...(saved.light ?? {}), glow: 'mosaic', dir: 'ltr' });
@@ -539,12 +603,31 @@ function StyleLab() {
   // tm: the trademark itself (star, "Lineup", city name). accText: the
   // same hue lifted for small text.
   const [smallText, setSmallText] = useState(saved.smallText === 'cream' ? 'cream' : 'brick');
+  // (2026-12-09: "date should always be white. THE color should only be in
+  // logo and possibly the star on club chip" + "i didn't say buttons").
+  // "logo": the trademark shows only on the logo and the saved stars, and
+  // every bit of TEXT that used the accent (dates, day headers, today, the
+  // city name) goes white. Buttons, borders and fills keep the main color.
+  // "everywhere": colored text in the trademark too (the old way).
+  const [scope, setScope] = useState(saved.scope === 'everywhere' ? 'everywhere' : 'logo');
+  const [pills, setPills] = useState(['grad', 'solid', 'white'].includes(saved.pills) ? saved.pills : 'quiet');
+  // (2026-12-09: "grey but a lighter grey that's easier to see")
+  const [pillGrey, setPillGrey] = useState(typeof saved.pillGrey === 'number' ? saved.pillGrey : 0.4);
+  const [restGlow, setRestGlow] = useState(typeof saved.restGlow === 'number' ? saved.restGlow : 0);
   const tm = trademark ?? textShade(accent);
   const accText = smallTextShade(tm, smallText);
   const tmGlow = glowShade(tm);
   // saved raw: null means "follow the main color", so a reload doesn't
   // freeze the derived shade into a picked trademark
-  const picks = { look, accent, trademark, smallText, stage, chipGlow, light };
+  const picks = { look, accent, trademark, scope, pills, pillGrey, smallText, restGlow, stage, chipGlow, light };
+  // gradient stops for the All / My clubs pill: the trademark, a middle red,
+  // and its glow color
+  const pillStops = (() => {
+    const a = hexToOklch(tm);
+    const c = hexToOklch(tmGlow);
+    const h = a[2] + ((((c[2] - a[2]) % 360) + 540) % 360 - 180) / 2; // the short way round the hue circle
+    return [tm, oklchToHex((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (h + 360) % 360), tmGlow];
+  })();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -555,28 +638,49 @@ function StyleLab() {
     if (today) {
       for (const k of ['--accent', '--on-accent', '--accent-text', '--trademark', '--tm-glow']) root.style.removeProperty(k);
       delete root.dataset.labAcctext;
+      delete root.dataset.labTm;
+      delete root.dataset.labCity;
+      delete root.dataset.labPills;
     }
     else {
       root.style.setProperty('--accent', accent);
       // text on filled buttons: whichever of near-black or near-white has
       // more contrast on this accent (WCAG luminance)
       root.style.setProperty('--on-accent', onAccent(accent));
-      root.style.setProperty('--accent-text', accText);
+      // logo mode: accent-colored text turns white
+      root.style.setProperty('--accent-text', scope === 'logo' ? '#f2f0ec' : accText);
       root.style.setProperty('--trademark', tm);
       root.style.setProperty('--tm-glow', tmGlow);
-      if (accText !== accent || trademark) root.dataset.labAcctext = '1';
+      root.dataset.labTm = '1';
+      if (scope === 'logo' || accText !== accent || trademark) root.dataset.labAcctext = '1';
       else delete root.dataset.labAcctext;
+      if (scope === 'everywhere') root.dataset.labCity = '1';
+      else delete root.dataset.labCity;
+      if (pills !== 'solid') root.dataset.labPills = pills;
+      else delete root.dataset.labPills;
+      root.style.setProperty('--pill-grey', oklchToHex(pillGrey, 0, 0));
+      pillStops.forEach((c, i) => root.style.setProperty(`--pill-${i}`, c));
     }
     root.style.setProperty('--cg', chipGlow);
+    root.style.setProperty('--rest', restGlow);
     try { localStorage.setItem(KEY, JSON.stringify({ open, ...picks })); } catch {}
   });
 
   useEffect(() => {
     const el = document.head.appendChild(Object.assign(document.createElement('style'), { id: 'lab-acctext' }));
-    // the trademark itself on the star, the wordmark and the city name
-    // (doubled attribute = wins over the small-text rule above)
+    // the trademark itself: always on the logo and the saved stars; on the
+    // city name too in "everywhere" mode (doubled attribute = wins over the
+    // small-text rule above)
     el.textContent = `${accentTextCss()}
-html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(.on) .picks-star, .brand-note, .brand-accent, .city-badge) { color: var(--trademark) !important; }`;
+html[data-lab-tm][data-lab-tm] :is(.brand-note, .brand-accent) { color: var(--trademark) !important; }
+/* (2026-12-09: "stars for venue chips should just be something easy to see
+   since it's not the most apparent logic. maybe back to the original gold")
+   the chip star keeps today's gold whatever the brand color is. The
+   "My clubs" star matches it ("my clubs > gold"), so starring a venue and
+   the button that collects them read as one feature */
+html[data-lab-tm][data-lab-tm] :is(.chip-star.starred, .chip-star:hover, .picks-btn .picks-star) { color: #e8b458 !important; }
+html[data-lab-tm][data-lab-tm] .chip-star:hover { text-shadow: 0 0 10px rgba(232, 180, 88, 0.7) !important; }
+html[data-lab-city][data-lab-city] .city-badge { color: var(--trademark) !important; }`;
     return () => el.remove();
   }, []);
 
@@ -596,10 +700,18 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
   const lightKey = JSON.stringify(light);
   // the tile image, rebuilt with new colors on each run
   useEffect(() => {
-    if (light.fill !== 'tiles') return;
-    const { url, size } = mosaicTexture(mosaicPool(light, accent, venueNeon(), tm), light.tile);
-    document.documentElement.style.setProperty('--mosaic', `url("${url}")`);
-    document.documentElement.style.setProperty('--mosaic-size', size);
+    if (light.fill !== 'tiles' && light.fill !== 'blend') return;
+    const { canvas, size } = mosaicTexture(mosaicPool(light, accent, venueNeon(), tm), light.tile, light.fill === 'blend');
+    let alive = true;
+    canvas.toBlob((blob) => {
+      if (!alive || !blob) return;
+      const url = URL.createObjectURL(blob);
+      document.documentElement.style.setProperty('--mosaic', `url("${url}")`);
+      document.documentElement.style.setProperty('--mosaic-size', size);
+      if (mosaicUrl) URL.revokeObjectURL(mosaicUrl);
+      mosaicUrl = url;
+    });
+    return () => { alive = false; };
   }, [lightKey, accent, tm, replay]);
   useEffect(() => {
     let el = document.getElementById('lab-anim');
@@ -619,14 +731,14 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
   const on = !today && light.glow !== 'off';
   useEffect(() => {
     if (!on) { setWordmark(false); return undefined; }
-    const t = setTimeout(() => setWordmark(true), replay ? 0 : 300);
+    const t = setTimeout(() => setWordmark(true, light.fill === 'blend'), replay ? 0 : 300);
     return () => clearTimeout(t);
   }, [on, lightKey, replay]);
 
   const edit = (fn) => (v) => { setLook(null); setToday(false); fn(v); };
   const setL = (key) => edit((v) => setLight((l) => ({ ...l, [key]: v })));
   const applyLook = (lk) => {
-    setLook(lk.id); setToday(false); setAccent(lk.accent); setTrademark(lk.trademark ?? null); setStage(lk.stage); setChipGlow(lk.chipGlow);
+    setLook(lk.id); setToday(false); setAccent(lk.accent); setTrademark(lk.trademark ?? null); setScope(lk.scope ?? 'logo'); setPills(lk.pills ?? 'quiet'); setStage(lk.stage); setChipGlow(lk.chipGlow);
     setLight({ ...DEFAULTS, ...lk.light }); setReplay((n) => n + 1);
   };
   const copyPicks = async () => {
@@ -668,16 +780,16 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
 
       <div className="h">Trademark color</div>
       <div className="tm">
-        <span className="bigstar" style={{ color: tm, textShadow: `0 0 4px ${tmGlow}cc, 0 0 16px ${tmGlow}88` }}>&#9733;</span>
+        <span className="bigstar" style={{ color: tm, textShadow: restGlow ? `0 0 4px ${tmGlow}cc, 0 0 16px ${tmGlow}88` : 'none' }}>&#9733;</span>
         <div>
           <span className="word" style={{ color: tm, textShadow: `0 0 4px ${tmGlow}8c, 0 0 14px ${tmGlow}40` }}>Lineup</span>
           <span style={{ color: accText, fontSize: 11.5, marginLeft: 8, fontStyle: 'italic' }}>bass</span>
           <div className="mini">
             <span className="fchip" style={{ background: '#2a0f12', border: '1px solid #ff4d4d', boxShadow: '0 0 8px #ff4d4d55' }}>
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#ff4d4d' }} />Vanguard
-              <span style={{ color: tm, fontSize: 13, textShadow: `0 0 3px ${tmGlow}cc, 0 0 10px ${tmGlow}8c` }}>&#9733;</span>
+              <span style={{ color: '#e8b458', fontSize: 13 }}>&#9733;</span>
             </span>
-            <span className="fpill"><span style={{ color: tm, textShadow: `0 0 3px ${tmGlow}cc, 0 0 10px ${tmGlow}8c` }}>&#9733;</span> My clubs</span>
+            <span className="fpill"><span style={{ color: '#e8b458' }}>&#9733;</span> My clubs</span>
           </div>
         </div>
       </div>
@@ -695,18 +807,21 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
           </div>
         </div>
       ))}
-      {sel(smallText, edit(setSmallText), [['brick', 'Small text: a lighter, brick-leaning red'], ['cream', 'Small text: cream (no red)']])}
+      {sel(scope, edit(setScope), [['logo', 'Text: white (trademark only on the logo + stars)'], ['everywhere', 'Text: colored text in the trademark too']])}
+      {pills === 'quiet' && slider('Button grey', pillGrey, edit(setPillGrey), 0.25, 0.65, 0.01, (v) => `${oklchToHex(v, 0, 0)}`)}
+      {sel(pills, edit(setPills), [['quiet', 'All / My clubs: neutral grey'], ['white', 'All / My clubs: neutral, white'], ['grad', 'All / My clubs: red gradient'], ['solid', 'All / My clubs: solid main color']])}
+      {scope === 'everywhere' && sel(smallText, edit(setSmallText), [['brick', 'Small text: a lighter, brick-leaning red'], ['cream', 'Small text: cream (no red)']])}
       {trademark && <button className="more" onClick={() => edit(setTrademark)(null)}>Use the main color for the trademark</button>}
 
-      <div className="h">Main color (buttons, borders, glow)</div>
+      <div className="h">Main color (buttons, borders, the selected day)</div>
       <div className="pick">
         <div className="big" style={{ background: accent }} />
         <div><b>{accentName}</b><code>{accent} · text on it: {onAccent(accent) === '#14100a' ? 'dark' : 'light'}</code></div>
       </div>
-      {[MAIN_FAMILY, ...(more ? FAMILIES : [])].map(([fam, list]) => (
+      {[MAIN_FAMILY, ['Deeper (columns: black cherry to walnut; rows: deep to midnight)', DEEP_GRID], ...(more ? FAMILIES : [])].map(([fam, list]) => (
         <div key={fam}>
           <div className="fam">{fam}</div>
-          <div className="sw">
+          <div className="sw" style={list === DEEP_GRID ? { gridTemplateColumns: 'repeat(7, 1fr)' } : undefined}>
             {list.map(([n, c]) => (
               <button key={c} title={n} className={c === accent ? 'on' : ''} style={{ background: c }} onClick={() => edit(setAccent)(c)} />
             ))}
@@ -721,13 +836,15 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
 
       <div className="h">Wordmark cascade (left to right)</div>
       {sel(light.colors, setL('colors'), MOSAIC_COLORS)}
-      {sel(light.fill, setL('fill'), [['tiles', 'Fill: mosaic tiles inside every letter'], ['solid', 'Fill: one color per letter']])}
+      {sel(light.fill, setL('fill'), [['blend', 'Fill: smooth blended color (no cracks)'], ['tiles', 'Fill: mosaic tiles inside every letter'], ['solid', 'Fill: one color per letter']])}
+      {light.fill === 'blend' && slider('Color patch size', light.tile, setL('tile'), 1, 8, 0.5, (v) => (v <= 2 ? 'small' : v >= 6 ? 'large' : 'medium'))}
       {light.fill === 'tiles' && slider('Tile size', light.tile, setL('tile'), 1, 8, 0.5, (v) => (v <= 1.5 ? 'pixel-fine' : v >= 6 ? `chunky, ${v}px` : `${v}px`))}
       {(light.colors === 'family' || light.colors === 'trademark') && slider('Spread', light.spread, setL('spread'), 5, 80, 1, (v) => (v < 15 ? 'tight shades' : v > 55 ? `wide, ${v}°` : `${v}°`))}
       <div className="strip">{mosaicPool(light, accent, venueNeon(), tm).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
       {slider('Hold the mosaic', light.hold, setL('hold'), 0, 4, 0.1, (v) => (v === 0 ? 'flash only' : `${v.toFixed(1)}s`))}
       {slider('Smoothness', light.smooth, setL('smooth'), 0, 1, 0.01, (v) => (v < 0.15 ? 'crisp' : v > 0.8 ? 'soft' : Math.round(v * 100)))}
       {slider('Flicker', light.flicker, setL('flicker'), 0, 1, 0.01, (v) => (v === 0 ? 'none' : Math.round(v * 100)))}
+      {slider('Glow at rest (logo + stars)', restGlow, edit(setRestGlow), 0, 1, 0.05, (v) => (v === 0 ? 'off, crisp' : `${Math.round(v * 100)}%`))}
       {slider('Twinkles after', light.twinkles, setL('twinkles'), 0, 6, 1, (v) => (v === 0 ? 'none' : v))}
       {slider('Plays', light.every, setL('every'), 5, 60, 1, (v) => (v >= 60 ? 'once on load' : `on load, then every ${v}s`))}
 
