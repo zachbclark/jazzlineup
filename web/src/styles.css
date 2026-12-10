@@ -5,17 +5,7 @@
   --line: #2c2c2c;
   --text: #e8e6e1;
   --muted: #9a97a0;
-  /* Brand (Zach, 2026-12-09, picked in the style lab): black stays the
-     background. Bordeaux is the main color for fills, borders and the
-     selected day; Cabernet is the trademark, used ONLY on the logo. Text
-     that used to be gold is white now (dates, headers, links). Stars stay
-     the old gold so "star a venue" is easy to see. */
-  --accent: #7f1f2c; /* Bordeaux */
-  --on-accent: #fff4f1; /* text on an accent fill */
-  --accent-text: #f2f0ec; /* text that used to wear the accent */
-  --trademark: #751e2c; /* Cabernet: the logo */
-  --star: #e8b458; /* the save stars */
-  --pill-grey: #484848; /* All / My clubs when picked */
+  --accent: #e8b458;
 }
 
 * { box-sizing: border-box; }
@@ -36,38 +26,17 @@ button { font: inherit; cursor: pointer; }
   font-family: 'Abril Fatface', Georgia, serif;
   font-size: 27px; font-weight: 400; letter-spacing: 0.5px;
 }
-.brand-note { color: var(--trademark); }
-.brand-accent { color: var(--trademark); }
-.brand-link { color: inherit; text-decoration: none; white-space: nowrap; } /* letters are separate spans: never break inside the word */
-/* The wordmark cascade (Wordmark.jsx + wordmark.js): each letter is a span.
-   --g is the pop of light, --m how much palette color shows, --mc the
-   letter's glow color; the ::after copy of the letter carries the blended
-   color texture and fades on plain opacity. At rest all three are 0, so
-   the letters are crisp: a glow around a dark letter reads as blur. */
-@property --g { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --m { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --mc { syntax: '<color>'; inherits: true; initial-value: transparent; }
-.wm-l { display: inline-block; position: relative; white-space: pre; }
-.wm-on .wm-l {
-  color: color-mix(in srgb, #fff8f2 calc(var(--g) * 38%), color-mix(in srgb, var(--mc) calc(var(--m) * 100%), currentColor));
-  text-shadow: 0 0 calc(2px + 8px * var(--g)) color-mix(in srgb, var(--mc) calc((var(--m) * 45 + var(--g) * 50) * 1%), transparent),
-    0 0 calc(8px + 24px * var(--g)) color-mix(in srgb, var(--mc) calc((var(--m) * 22 + var(--g) * 45) * 1%), transparent);
-}
-.wm-on .wm-l::after {
-  content: attr(data-ch); position: absolute; left: 0; top: 0; pointer-events: none;
-  background-image: var(--wm-mosaic); background-size: var(--wm-mosaic-size); background-position: var(--mx) var(--my);
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  opacity: 0; will-change: opacity;
-}
-@media (prefers-reduced-motion: reduce) { .wm-on .wm-l, .wm-on .wm-l::after { animation: none !important; } }
+.brand-note { color: var(--accent); }
+.brand-accent { color: var(--accent); }
+.brand-link { color: inherit; text-decoration: none; }
 .brand-nyc { color: var(--muted); font-weight: 300; }
 /* The city is part of the wordmark: "Jazz Lineup NYC" in the brand serif,
-   white, with an always-on caret — a control, not a label. (It was an 11px
+   gold, with an always-on caret — a control, not a label. (It was an 11px
    bordered badge nobody realized was clickable — Zach, 2026-07-18.) */
 .city-badge {
   display: inline-block; margin-left: 10px;
   font-family: inherit; font-size: 0.78em; font-weight: 400;
-  letter-spacing: 1px; color: var(--accent-text);
+  letter-spacing: 1px; color: var(--accent);
   border: none; border-radius: 8px; padding: 1px 7px;
   vertical-align: baseline;
 }
@@ -82,7 +51,7 @@ button { font: inherit; cursor: pointer; }
 }
 @keyframes hint-in { from { opacity: 0; transform: translateX(-4px); } }
 .city-badge-btn { background: transparent; cursor: pointer; transition: background .15s ease; }
-.city-badge-btn:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.city-badge-btn:hover { background: rgba(232, 180, 88, 0.14); }
 .city-badge-btn .caret { font-size: 0.5em; opacity: 0.85; vertical-align: 3px; margin-left: 1px; }
 .city-menu {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 50;
@@ -96,7 +65,7 @@ button { font: inherit; cursor: pointer; }
   padding: 9px 12px; border-radius: 6px;
 }
 .city-option:hover { background: var(--panel-2); color: var(--text); }
-.city-option.on { color: var(--accent-text); }
+.city-option.on { color: var(--accent); }
 
 /* artist search */
 .search-box {
@@ -106,10 +75,10 @@ button { font: inherit; cursor: pointer; }
 }
 .search-box:focus-within, .search-box.has-query {
   border-color: var(--accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent);
+  box-shadow: 0 0 12px rgba(232, 180, 88, 0.25);
 }
 .search-icon { color: var(--muted); font-size: 13px; }
-.search-box:focus-within .search-icon, .search-box.has-query .search-icon { color: var(--accent-text); }
+.search-box:focus-within .search-icon, .search-box.has-query .search-icon { color: var(--accent); }
 .search-box input {
   background: none; border: none; outline: none; color: var(--text);
   font: inherit; font-size: 14px; width: 130px; transition: width .2s ease;
@@ -125,21 +94,21 @@ button { font: inherit; cursor: pointer; }
 }
 .search-clear:hover { color: var(--text); }
 .search-summary { color: var(--muted); font-size: 13.5px; margin: 10px 0 4px; }
-.search-summary strong { color: var(--accent-text); font-weight: 600; }
+.search-summary strong { color: var(--accent); font-weight: 600; }
 .search-summary .other-city {
   background: none; border: 1px solid var(--line); border-radius: 999px;
   color: var(--text); font-size: 12.5px; padding: 3px 12px; margin-left: 12px;
 }
 .other-city.big {
   display: inline-flex; font-size: 15px; font-weight: 600;
-  color: var(--accent-text); border: 1px solid var(--accent); border-radius: 999px;
-  padding: 9px 18px; margin: 6px 8px 0 0; background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent); border: 1px solid var(--accent); border-radius: 999px;
+  padding: 9px 18px; margin: 6px 8px 0 0; background: rgba(232, 180, 88, 0.08);
 }
-.other-city.big:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.other-city.big:hover { background: rgba(232, 180, 88, 0.16); }
 .search-summary.redirecting { display: block; }
-.search-summary .other-city:hover { border-color: var(--accent); color: var(--accent-text); }
+.search-summary .other-city:hover { border-color: var(--accent); color: var(--accent); }
 
-/* tips popover: quiet ⓘ, lit on hover; panel matches the city menu */
+/* tips popover: quiet ⓘ, gold on hover; panel matches the city menu */
 .info-tip { position: relative; display: inline-flex; align-items: center; }
 /* lives in the FOOTER (header placement shoved the view toggle around,
    worst on mobile — Zach 2026-07-19); popover opens upward */
@@ -149,7 +118,7 @@ button { font: inherit; cursor: pointer; }
   font-family: Georgia, serif; font-style: italic; font-size: 12px; line-height: 1;
   display: inline-flex; align-items: center; justify-content: center;
 }
-.info-btn:hover, .info-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-text); }
+.info-btn:hover, .info-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .info-menu {
   position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 50;
   width: 250px; max-width: calc(100vw - 40px);
@@ -158,7 +127,7 @@ button { font: inherit; cursor: pointer; }
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
 }
 .info-menu h4 {
-  margin: 0 0 8px; color: var(--accent-text);
+  margin: 0 0 8px; color: var(--accent);
   font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
 }
 .info-menu p { margin: 0 0 8px; color: var(--text); font-size: 12.5px; line-height: 1.45; }
@@ -172,7 +141,7 @@ button { font: inherit; cursor: pointer; }
   font: inherit; text-decoration: none; cursor: pointer;
 }
 .view-toggle a:hover, .view-toggle button:not(.on):hover { color: var(--text); }
-.view-toggle button.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.view-toggle button.on { background: var(--accent); color: #14100a; font-weight: 600; }
 .view-toggle .vt-icon { display: none; } /* icons are a phone affordance */
 
 /* borough scope (quiet segmented control above the venue chips) */
@@ -183,49 +152,33 @@ button { font: inherit; cursor: pointer; }
   padding: 4px 10px; border-radius: 6px;
 }
 .borough-btn:hover { color: var(--text); }
-.borough-btn.on { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.borough-btn.on { color: var(--accent); background: rgba(232, 180, 88, 0.10); }
 
 /* filter chips */
 .filterbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
 /* big cities (NYC's 33 chips) collapse everywhere; small cities collapse
    only on phones (the mobile block below). The expand strip is a real
    button on both. */
-/* The glow needs room, so the collapsed bar doesn't clip with overflow.
-   clip-path gives the halos 30px on top and the sides but cuts the bottom
-   right at the edge, so a chip that reflows into a hidden row can never
-   flash over the strip below (seen 2026-12-09 when switching All / My
-   clubs). FilterBar also hides chips past the visible rows (.chip-over)
-   so their glow doesn't smudge the gap. */
-.filterbar.collapsible.collapsed { max-height: 84px; overflow: visible; clip-path: inset(-30px -30px -3px -30px); }
-.filterbar.collapsed .chip-over { visibility: hidden; transition: none; } /* no fade: visibility would hold for the whole transition */
+.filterbar.collapsible.collapsed { max-height: 84px; overflow: clip; }
 .chips-toggle {
   display: block; width: 100%; margin: 6px 0 14px;
-  background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--text);
+  background: rgba(232, 180, 88, 0.06); color: var(--text);
   border: 1px solid var(--line); border-radius: 10px;
   font-size: 13.5px; font-weight: 600; letter-spacing: 0.4px;
   padding: 11px 0; text-align: center;
 }
-.chips-toggle:hover, .chips-toggle:active { border-color: var(--accent); color: var(--accent-text); }
+.chips-toggle:hover, .chips-toggle:active { border-color: var(--accent); color: var(--accent); }
 @media (min-width: 761px) {
   .filterbar:not(.collapsible).collapsed { max-height: none; overflow: visible; }
 }
 .chip {
   display: inline-flex; align-items: center; gap: 7px;
-  background: #0c0a0a; color: var(--muted);
+  background: var(--panel); color: var(--muted);
   border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px;
   transition: all .15s ease; opacity: 0.55;
   user-select: none; -webkit-user-select: none;
 }
-/* lit chips sit on a near-black well with a 16% tint of the venue color
-   and glow in it, like a neon tube on a dark board (glow at 40%: Zach's
-   pick). --vc comes from FilterBar's inline style. */
-.chip.on {
-  color: var(--text); opacity: 1; border-color: var(--vc);
-  background: color-mix(in srgb, var(--vc) 16%, #090808);
-  box-shadow: 0 0 5px color-mix(in srgb, var(--vc) 24%, transparent),
-    0 0 16px color-mix(in srgb, var(--vc) 16%, transparent),
-    0 0 30px color-mix(in srgb, var(--vc) 7%, transparent);
-}
+.chip.on { color: var(--text); opacity: 1; }
 .chip.dragging {
   opacity: 0.4; transform: scale(1.06);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
@@ -233,8 +186,8 @@ button { font: inherit; cursor: pointer; }
   transition: none; /* the FLIP glide belongs to the displaced chips, not this one */
 }
 /* picks row: which SET of venues you're looking at. Lives above the chip
-   bar; same grammar as the header view-toggle (one pill, lit .on
-   segment). Custom is transient. */
+   bar; same grammar as the header view-toggle (one pill, gold .on
+   segment). Custom is transient; ★ Save is the one gold invitation. */
 .picks-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; }
 .picks-btn {
   background: transparent; color: var(--text);
@@ -242,20 +195,19 @@ button { font: inherit; cursor: pointer; }
   padding: 6px 16px; font-size: 13px; font-weight: 500;
   transition: all .15s ease;
 }
-.picks-btn:hover { border-color: #8a8a8a; color: var(--accent-text); }
-.picks-btn .picks-star { color: var(--star); margin-right: 2px; transition: color .15s ease; }
-/* picked = a lighter grey pill, no color and no glow (Zach, 2026-12-09:
-   "fully neutral because the venue chips are so beautiful and glowy").
-   The star stays gold so it reads as the same thing as the chip stars. */
+.picks-btn:hover { border-color: var(--accent); color: var(--accent); }
+.picks-btn .picks-star { color: var(--accent); margin-right: 2px; transition: color .15s ease; }
+/* solid gold = you are here (the Calendar/List grammar) */
 .picks-btn.on {
-  background: var(--pill-grey); border-color: color-mix(in srgb, var(--pill-grey), #fff 30%);
-  color: #fff; font-weight: 600;
+  background: var(--accent); border-color: var(--accent);
+  color: #14100a; font-weight: 600;
+  box-shadow: 0 0 14px rgba(232, 180, 88, 0.35);
 }
-.picks-btn.on .picks-star { color: var(--star); }
+.picks-btn.on .picks-star { color: #14100a; }
 /* the star on an active chip: tap to add the club to My clubs */
 .chip-star { margin-left: 2px; padding: 0 2px; color: var(--muted); font-size: 13px; cursor: pointer; }
-.chip-star:hover { color: var(--star); text-shadow: 0 0 10px color-mix(in srgb, var(--star) 70%, transparent); }
-.chip-star.starred { color: var(--star); }
+.chip-star:hover { color: var(--accent); text-shadow: 0 0 10px rgba(232, 180, 88, 0.7); }
+.chip-star.starred { color: var(--accent); }
 .order-reset { background: none; border: none; color: var(--muted); font-size: 12.5px; padding: 6px 2px; margin-left: auto; opacity: 0.7; }
 .order-reset:hover { opacity: 1; color: var(--text); }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
@@ -281,10 +233,10 @@ button { font: inherit; cursor: pointer; }
 }
 .cell.empty { background: transparent; border-color: transparent; }
 .cell.past { opacity: 0.45; }
-/* "today" is a fact: marked only by the bright day number (see .daynum rule).
+/* "today" is a fact: marked only by the gold day number (see .daynum rule).
    "selected" is the action state and owns the strong border + fill. */
 .daynum { font-size: 12px; color: var(--muted); padding: 3px 2px 10px; } /* generous non-link click zone for opening the day */
-.cell.today .daynum { color: var(--accent-text); font-weight: 700; }
+.cell.today .daynum { color: var(--accent); font-weight: 700; }
 
 .ev {
   display: block; font-size: 11.5px; line-height: 1.25;
@@ -297,7 +249,7 @@ button { font: inherit; cursor: pointer; }
   background: none; border: none; color: var(--muted); font-size: 11px;
   text-align: left; padding: 1px 4px;
 }
-.more:hover { color: var(--accent-text); }
+.more:hover { color: var(--accent); }
 
 /* day panel + list rows */
 .daypanel, .listview { margin-top: 18px; }
@@ -311,18 +263,18 @@ button { font: inherit; cursor: pointer; }
   border-radius: 9px;
   animation: panel-in 0.16s ease;
 }
-.daypanel.inline h3 { margin-top: 10px; border-bottom-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.daypanel.inline h3 { margin-top: 10px; border-bottom-color: rgba(232, 180, 88, 0.35); }
 @keyframes panel-in {
   from { opacity: 0; transform: translateY(-5px); }
   to { opacity: 1; transform: none; }
 }
 .daypanel h3, .daygroup h3 {
   font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px;
-  color: var(--accent-text); border-bottom: 1px solid var(--line);
+  color: var(--accent); border-bottom: 1px solid var(--line);
   padding-bottom: 6px; margin: 22px 0 8px;
 }
 .tonight {
-  background: var(--accent); color: var(--on-accent); font-size: 11px;
+  background: var(--accent); color: #14100a; font-size: 11px;
   border-radius: 4px; padding: 2px 7px; margin-left: 10px; letter-spacing: 0.5px; vertical-align: 1px;
 }
 .row {
@@ -364,18 +316,18 @@ button { font: inherit; cursor: pointer; }
 
 .foot { margin-top: 30px; color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; flex-wrap: wrap; }
 .foot-sep { color: var(--line); }
-/* quiet by design */
+/* quiet by design: the tip jar keeps the footer's only gold */
 .suggest-venue { color: var(--muted); text-decoration: none; }
 .suggest-venue:hover { color: var(--text); }
-/* the tip jar: the footer's one invitation; halo on hover only */
+/* the tip jar wears gold — the footer's one invitation; halo on hover only */
 .tip-jar {
-  color: var(--accent-text); opacity: 0.9; font-weight: 600; letter-spacing: 0.3px;
+  color: var(--accent); opacity: 0.9; font-weight: 600; letter-spacing: 0.3px;
   transition: all .2s ease;
   display: inline-flex; align-items: center; gap: 5px;
 }
 .tip-jar:hover {
   opacity: 1;
-  text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+  text-shadow: 0 0 12px rgba(232, 180, 88, 0.6);
 }
 .jar-icon { display: inline-block; transform-origin: 50% 90%; }
 .tip-jar:hover .jar-icon, .tip-jar:focus .jar-icon {
@@ -398,7 +350,7 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
 .cell.has-events { cursor: pointer; }
 .cell.open {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: rgba(232, 180, 88, 0.14);
   box-shadow: 0 0 0 1px var(--accent);
 }
 .dotrow { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-top: 2px; }
@@ -408,7 +360,7 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
 /* floating "back to tonight" button (list view, phones) */
 .jump-tonight {
   position: fixed; right: 16px; bottom: 18px; z-index: 10;
-  background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 14px;
+  background: var(--accent); color: #14100a; font-weight: 700; font-size: 14px;
   border: none; border-radius: 999px; padding: 13px 20px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
 }
@@ -440,7 +392,7 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
   /* mobile chips are taller (bigger tap targets + the star), and the
      .collapsible desktop rule is more specific than the plain mobile one —
      match its specificity here or NYC clips its second row mid-chip */
-  .filterbar.collapsed, .filterbar.collapsible.collapsed { max-height: 100px; overflow: visible; clip-path: inset(-30px -30px -3px -30px); }
+  .filterbar.collapsed, .filterbar.collapsible.collapsed { max-height: 100px; overflow: clip; }
   /* chips-toggle is styled at base now (desktop collapses big cities too);
      it stays a real button, not a whisper (Zach, 2026-07-18) */
   .picks-row { flex-wrap: wrap; gap: 8px; }
@@ -486,7 +438,7 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
 }
 
 /* personnel (concert-program style) */
-.personnel .p-inst { color: var(--accent-text); opacity: 0.75; font-style: italic; font-size: 0.92em; }
+.personnel .p-inst { color: var(--accent); opacity: 0.75; font-style: italic; font-size: 0.92em; }
 .personnel .p-sep { color: var(--line); }
 .personnel.grouped { display: block; }
 .personnel.grouped .p-section { display: block; padding-left: 10px; line-height: 1.5; }
@@ -502,7 +454,7 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
   width: 30px; height: 28px; cursor: pointer; font-size: 15px;
 }
 .ac-nav button:disabled, .an-head button:disabled { opacity: 0.3; cursor: default; }
-.ac-nav button:not(:disabled):hover, .an-head button:not(:disabled):hover { border-color: var(--accent); color: var(--accent-text); }
+.ac-nav button:not(:disabled):hover, .an-head button:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
 .ac-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
 .ac-wd { text-align: center; color: var(--muted); font-size: 11px; padding-bottom: 2px; }
 .ac-cell {
@@ -515,7 +467,7 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
 .ac-cell:not(.off):not(.blank):hover { border-color: var(--line); }
 .ac-cell.on { border-color: var(--accent); }
 .ac-num { font-size: 11px; color: var(--muted); }
-.ac-cell.on .ac-num { color: var(--accent-text); }
+.ac-cell.on .ac-num { color: var(--accent); }
 .ac-dots { display: flex; flex-wrap: wrap; gap: 2px; }
 .ac-dots i { width: 5px; height: 5px; border-radius: 50%; display: block; }
 .ac-count { position: absolute; top: 3px; right: 4px; font-size: 9px; color: var(--muted); }
@@ -524,11 +476,11 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
 .an-count { color: var(--muted); font-size: 13.5px; margin: 4px 0 10px; }
 .an-note { color: var(--muted); font-size: 12.5px; font-style: italic; margin-top: 14px; }
 .archive-row .row-title a { color: inherit; text-decoration: none; }
-.archive-row .row-title a:hover { color: var(--accent-text); }
+.archive-row .row-title a:hover { color: var(--accent); }
 .ar-ext { font-size: 10px; color: var(--muted); }
 .ar-name { background: none; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
-.ar-name:hover { color: var(--accent-text); }
-.status-tag { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.ar-name:hover { color: var(--accent); }
+.status-tag { color: var(--accent); border-color: rgba(232, 180, 88, 0.4); }
 .archive-row.is-cancelled { opacity: 0.55; }
 .ar-replaced { display: block; color: var(--muted); font-size: 12px; font-style: italic; margin-top: 1px; }
 /* search results (SearchRow): club + date, title, "with" lineup. Same on
@@ -552,7 +504,7 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
 .sr .ar-replaced { font-size: 11.5px; }
 .sr.is-cancelled { opacity: 0.55; }
 /* long lineups: cut to "+N more" on phones only (Lineup) */
-.p-more { display: none; background: none; border: none; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; }
+.p-more { display: none; background: none; border: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 .p-more-sep { display: none; }
 @media (max-width: 760px) {
   .archive-cols { grid-template-columns: 1fr; gap: 16px; }
@@ -563,10 +515,10 @@ button.cell { text-align: left; border: 1px solid var(--line); font: inherit; co
 .archive .city-hint { display: none; } /* the first-visit whisper belongs to the live page */
 /* live page -> archive */
 .foot-link { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--line); }
-.foot-link:hover { color: var(--accent-text); }
+.foot-link:hover { color: var(--accent); }
 .beta-tag {
-  font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent-text);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 4px; padding: 1px 5px; margin-right: 8px; vertical-align: 2px;
+  font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent);
+  border: 1px solid rgba(232, 180, 88, 0.45); border-radius: 4px; padding: 1px 5px; margin-right: 8px; vertical-align: 2px;
 }
 /* archive density: thousands of past shows, so rows run tighter than the live list */
 .archive .archive-row { padding: 4px 8px; column-gap: 12px; grid-template-columns: 92px minmax(0, 1fr) auto; font-size: 14px; line-height: 1.3; }

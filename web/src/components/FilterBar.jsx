@@ -34,27 +34,6 @@ export default function FilterBar({ clubs, active, saved, onToggle, onStar, onRe
     return () => window.removeEventListener('resize', check);
   }, [clubs, expanded]);
 
-  // While collapsed, hide chips that fall below the visible rows: the bar
-  // lets the chip glow spill past its edges (styles.css), so without this
-  // their halos would smudge the gap under the last row. Runs before paint
-  // (so a chip that reflows into a hidden row never flashes) whenever the
-  // chips or the stars change, and when the bar changes size.
-  useLayoutEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return undefined;
-    const mark = () => {
-      const limit = bar.getBoundingClientRect().top + bar.clientHeight + 1;
-      for (const ch of bar.querySelectorAll('.chip')) {
-        if (ch.style.transform) continue; // mid-glide: its rect is off, keep its last state
-        ch.classList.toggle('chip-over', !expanded && ch.getBoundingClientRect().bottom > limit);
-      }
-    };
-    mark();
-    const ro = new ResizeObserver(mark);
-    ro.observe(bar);
-    return () => ro.disconnect();
-  }, [clubs, expanded, active, saved]);
-
   useEffect(() => {
     const el = barRef.current;
     if (!el) return;
@@ -176,9 +155,12 @@ export default function FilterBar({ clubs, active, saved, onToggle, onStar, onRe
             key={c.id}
             data-chip-id={c.id}
             className={'chip' + (on ? ' on' : '')}
-            // the venue's color: lit chips tint, border and glow in it
-            // (styles.css .chip.on)
-            style={{ '--vc': c.color }}
+            style={on ? {
+              borderColor: c.color,
+              background: c.color + '22',
+              // the one glow tier: active venue chips halo in their own color
+              boxShadow: `0 0 12px ${c.color}55`,
+            } : undefined}
             onPointerDown={(e) => onDown(e, c.id)}
             onClick={() => onChipClick(c.id)}
             title={`${c.name}, ${c.neighborhood}`}
