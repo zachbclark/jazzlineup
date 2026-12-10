@@ -115,10 +115,21 @@ const ALL_ACCENTS = [MAIN_FAMILY, ...FAMILIES].flatMap(([, list]) => list);
 // stays bright at star size (13px on a dark chip), so every candidate reads
 // at least 4.5:1 on black. It's the star, the logo's "Lineup", and any
 // text in the main color; the deeper main color stays on fills.
-const TRADEMARKS = [
+//
+// (2026-12-09: "needs to be more of a burgundy/brown/dark red"). Dark reds
+// work because the star is an ICON and "Lineup" is LARGE text: both only
+// need 3:1 on black (WCAG), and every dark red here clears 3.1. Small text
+// in the trademark color (day headers, instrument names) gets the same hue
+// lifted to 4.8:1 automatically.
+const TRADEMARKS_DARK = [
+  ['Claret', '#a04760'], ['Burgundy', '#a5435a'], ['Wine', '#9e4766'], ['Sangria', '#a93f53'], ['Garnet', '#aa4049'],
+  ['Oxblood', '#9e4c4e'], ['Cordovan', '#96544b'], ['Mahogany', '#a15141'], ['Brick', '#ad4c3f'], ['Rust red', '#b35537'],
+];
+const TRADEMARKS_BRIGHT = [
   ['Merlot glow', '#cb6271'], ['Wine light', '#d4687a'], ['Cranberry', '#d9566e'], ['Garnet glow', '#d45563'],
   ['Pomegranate', '#e04a5e'], ['Raspberry', '#e0607f'], ['Cherry neon', '#ff4d6a'], ['Rosewood', '#d08288'],
 ];
+const TRADEMARKS = [...TRADEMARKS_DARK, ...TRADEMARKS_BRIGHT];
 const STAGES = [
   ['off', 'Stage light: off'],
   ['soft', 'Stage light: in the main color'],
@@ -349,7 +360,7 @@ html[data-lab-chips] .chip.on { background: color-mix(in srgb, var(--vc) 16%, #0
 html[data-lab-chips] .filterbar.collapsible.collapsed { overflow: visible; clip-path: inset(-30px); }
 html[data-lab-chips] .filterbar.collapsed .chip[data-lab-hide] { visibility: hidden; }
 /* a saved venue's star glows softly in the trademark */
-html[data-lab-acctext] .chip-star.starred { text-shadow: 0 0 8px color-mix(in srgb, var(--accent-text) 65%, transparent); }
+html[data-lab-acctext] .chip-star.starred { text-shadow: 0 0 8px color-mix(in srgb, var(--trademark) 70%, transparent); }
 .style-lab .tm { background: #121212; border: 1px solid #2a2a2a; border-radius: 10px; padding: 10px; display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 .style-lab .tm .bigstar { font-size: 34px; line-height: 1; }
 .style-lab .tm .word { font-family: 'Abril Fatface', Georgia, serif; font-size: 22px; }
@@ -416,7 +427,7 @@ function setWordmark(on) {
         // each letter shows a different patch of the mosaic
         s.style.setProperty('--mx', `${Math.round(Math.random() * -400)}px`);
         s.style.setProperty('--my', `${Math.round(Math.random() * -400)}px`);
-        s.style.setProperty('--lab-base', acc ? 'var(--accent-text, var(--accent))' : 'var(--text)');
+        s.style.setProperty('--lab-base', acc ? 'var(--trademark, var(--accent-text, var(--accent)))' : 'var(--text)');
         s.style.setProperty('--lab-peak', acc ? 'color-mix(in srgb, var(--accent) 30%, #fffaf0)' : 'color-mix(in srgb, var(--accent) 85%, #fff)');
         s.style.setProperty('--r', acc ? 1 : 0);
         frag.append(s);
@@ -475,7 +486,10 @@ function StyleLab() {
   const [copied, setCopied] = useState(false);
   const [aL, aC, aH] = hexToOklch(accent);
   // the trademark, or (until one is picked) the main color's own text shade
-  const accText = trademark ?? textShade(accent);
+  // tm: the trademark itself (star, "Lineup", city name). accText: the
+  // same hue lifted for small text.
+  const tm = trademark ?? textShade(accent);
+  const accText = textShade(tm);
   // saved raw: null means "follow the main color", so a reload doesn't
   // freeze the derived shade into a picked trademark
   const picks = { look, accent, trademark, stage, chipGlow, light };
@@ -496,6 +510,7 @@ function StyleLab() {
       // more contrast on this accent (WCAG luminance)
       root.style.setProperty('--on-accent', onAccent(accent));
       root.style.setProperty('--accent-text', accText);
+      root.style.setProperty('--trademark', tm);
       if (accText !== accent || trademark) root.dataset.labAcctext = '1';
       else delete root.dataset.labAcctext;
     }
@@ -505,7 +520,10 @@ function StyleLab() {
 
   useEffect(() => {
     const el = document.head.appendChild(Object.assign(document.createElement('style'), { id: 'lab-acctext' }));
-    el.textContent = accentTextCss();
+    // the trademark itself on the star, the wordmark and the city name
+    // (doubled attribute = wins over the small-text rule above)
+    el.textContent = `${accentTextCss()}
+html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(.on) .picks-star, .brand-note, .brand-accent, .city-badge) { color: var(--trademark) !important; }`;
     return () => el.remove();
   }, []);
 
@@ -559,7 +577,7 @@ function StyleLab() {
     setLight({ ...DEFAULTS, ...lk.light }); setReplay((n) => n + 1);
   };
   const copyPicks = async () => {
-    const txt = JSON.stringify({ ...picks, trademark: accText, trademarkName: TRADEMARKS.find(([, c]) => c === accText)?.[0] ?? 'custom', accentName: ALL_ACCENTS.find(([, c]) => c === accent)?.[0] ?? 'custom' }, null, 1);
+    const txt = JSON.stringify({ ...picks, trademark: tm, smallText: accText, trademarkName: TRADEMARKS.find(([, c]) => c === tm)?.[0] ?? 'custom', accentName: ALL_ACCENTS.find(([, c]) => c === accent)?.[0] ?? 'custom' }, null, 1);
     try { await navigator.clipboard.writeText(txt); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { window.prompt('Copy this:', txt); }
   };
 
@@ -597,34 +615,39 @@ function StyleLab() {
 
       <div className="h">Trademark color</div>
       <div className="tm">
-        <span className="bigstar" style={{ color: accText, textShadow: `0 0 14px ${accText}88` }}>&#9733;</span>
+        <span className="bigstar" style={{ color: tm, textShadow: `0 0 14px ${tm}99` }}>&#9733;</span>
         <div>
-          <span className="word" style={{ color: accText }}>Lineup</span>
+          <span className="word" style={{ color: tm }}>Lineup</span>
+          <span style={{ color: accText, fontSize: 11.5, marginLeft: 8, fontStyle: 'italic' }}>bass</span>
           <div className="mini">
             <span className="fchip" style={{ background: '#2a0f12', border: '1px solid #ff4d4d', boxShadow: '0 0 8px #ff4d4d55' }}>
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#ff4d4d' }} />Vanguard
-              <span style={{ color: accText, fontSize: 13, textShadow: `0 0 8px ${accText}aa` }}>&#9733;</span>
+              <span style={{ color: tm, fontSize: 13, textShadow: `0 0 8px ${tm}bb` }}>&#9733;</span>
             </span>
-            <span className="fpill"><span style={{ color: accText }}>&#9733;</span> My clubs</span>
+            <span className="fpill"><span style={{ color: tm }}>&#9733;</span> My clubs</span>
           </div>
         </div>
       </div>
       <div className="pick" style={{ marginTop: 0 }}>
-        <div><b>{TRADEMARKS.find(([, c]) => c === accText)?.[0] ?? (trademark ? 'Custom' : 'From the main color')}</b>
-          <code>{accText} · reads {contrast(accText, '#121212').toFixed(1)}:1 on black</code></div>
+        <div><b>{TRADEMARKS.find(([, c]) => c === tm)?.[0] ?? (trademark ? 'Custom' : 'From the main color')}</b>
+          <code>{tm} · {contrast(tm, '#121212').toFixed(1)}:1{tm !== accText ? ` · small text ${accText}` : ''}</code></div>
       </div>
-      <div className="sw" style={{ gridTemplateColumns: 'repeat(8, 1fr)' }}>
-        {TRADEMARKS.map(([n, c]) => (
-          <button key={c} title={n} className={c === trademark ? 'on' : ''} style={{ background: c, height: 24 }} onClick={() => { setLook(null); setToday(false); setTrademark(c); }} />
-        ))}
-      </div>
+      {[['Dark reds', TRADEMARKS_DARK], ['Brighter reds', TRADEMARKS_BRIGHT]].map(([fam, list]) => (
+        <div key={fam}>
+          <div className="fam">{fam}</div>
+          <div className="sw" style={{ gridTemplateColumns: `repeat(${list.length}, 1fr)` }}>
+            {list.map(([n, c]) => (
+              <button key={c} title={n} className={c === trademark ? 'on' : ''} style={{ background: c, height: 22 }} onClick={() => { setLook(null); setToday(false); setTrademark(c); }} />
+            ))}
+          </div>
+        </div>
+      ))}
       {trademark && <button className="more" onClick={() => setTrademark(null)}>Use the main color's own shade</button>}
 
       <div className="h">Main color (buttons, borders, glow)</div>
       <div className="pick">
         <div className="big" style={{ background: accent }} />
-        <div><b>{accentName}</b><code>{accent}{accText !== accent ? ` · text shade ${accText}` : ` · reads ${contrast(accent, '#121212').toFixed(1)}:1 on black`}</code></div>
-        {accText !== accent && <div className="big" title="text shade" style={{ background: accText, width: 18 }} />}
+        <div><b>{accentName}</b><code>{accent} · text on it: {onAccent(accent) === '#14100a' ? 'dark' : 'light'}</code></div>
       </div>
       {[MAIN_FAMILY, ...(more ? FAMILIES : [])].map(([fam, list]) => (
         <div key={fam}>
