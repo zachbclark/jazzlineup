@@ -9,7 +9,6 @@ import FilterBar from './components/FilterBar';
 import PicksBar from './components/PicksBar';
 import MonthGrid from './components/MonthGrid';
 import ListView from './components/ListView';
-import Wordmark from './components/Wordmark';
 
 // Tip jar — "buy me a drink"
 const TIP_URL = 'https://ko-fi.com/jazzlineup';
@@ -271,7 +270,9 @@ export default function App() {
         <div className="brand">
           {/* real link, not onClick: middle-click/new-tab work, and a real
               navigation resets search/params/drawer with no edge cases */}
-          <Wordmark href={'/' + citySlug(city)} />
+          <a className="brand-link" href={'/' + citySlug(city)} aria-label="Jazz Lineup home">
+            <span className="brand-note">&#9835;</span> Jazz<span className="brand-accent">Lineup</span>
+          </a>
           <CitySwitcher city={city} onChange={changeCity} />
         </div>
         <SearchBox query={query} onChange={setQuery} />
