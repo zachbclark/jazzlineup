@@ -53,6 +53,29 @@ function textShade(acc) {
   while (contrast(out, '#121212') < 4.8 && l < 0.97) { l += 0.01; out = oklchToHex(l, C, H); }
   return out;
 }
+// Deep reds pushed lighter in OKLCH drift toward rose and pink (2026-12-09:
+// "these are quite pink"). So when a red gets lifted, its hue is nudged to
+// the brick side (>= 28) instead, and its chroma kept in check.
+// a red: hue on either side of 0, and actually colored (greys report hue 0)
+const isRed = (H, C) => C > 0.03 && (H > 300 || H < 40);
+function liftWarm(hex, target) {
+  const [L, C, H0] = hexToOklch(hex);
+  const H = isRed(H0, C) ? Math.max((H0 + 360) % 360 > 300 ? 28 : H0, 28) : H0;
+  let l = L;
+  let out = oklchToHex(l, Math.min(C, 0.14), H);
+  while (contrast(out, '#121212') < target && l < 0.95) { l += 0.01; out = oklchToHex(l, Math.min(C, 0.14), H); }
+  return out;
+}
+// small text in the trademark's color family: brick-leaning, readable
+const smallTextShade = (tm, mode) => (mode === 'cream' ? '#e8e6e1' : liftWarm(tm, 4.8));
+// the light a deep-red tube gives off: same red, brighter and richer, used
+// only for glows (the letters and the star stay the true deep color)
+function glowShade(tm) {
+  const [L, C, H0] = hexToOklch(tm);
+  if (!isRed(H0, C)) return oklchToHex(Math.max(L, 0.6), C, H0);
+  const H = Math.min(Math.max(H0 > 300 ? 22 : H0, 22), 32);
+  return oklchToHex(Math.max(L, 0.6), Math.max(C, 0.17), H);
+}
 // every stylesheet rule that sets color: var(--accent) gets a twin that
 // uses --accent-text while a dark accent is picked
 function accentTextCss() {
@@ -75,10 +98,10 @@ const cssToHex = (c) => (c.startsWith('#') ? c : c.replace(/rgb\((\d+), (\d+), (
 // Wine reds come first: the main color is heading there (2026-12-09:
 // rosewood, then "leaning towards oxblood/merlot"). Two rows, lightest to
 // deepest. Everything else sits under "More colors".
-const MAIN_FAMILY = ['Wine reds', [
-  ['Rosewood light', '#d9a3a3'], ['Dusty rose', '#c98f93'], ['Rosewood', '#c27a7e'], ['Raspberry', '#d45a78'], ['Cranberry', '#d0506a'], ['Cherry', '#c8414f'],
-  ['Garnet', '#b8434e'], ['Merlot', '#b04a5a'], ['Claret', '#a8424f'], ['Black cherry', '#a33a4a'], ['Bordeaux', '#9e3a4c'], ['Mahogany', '#b0624f'],
-  ['Brick', '#a64b3c'], ['Wine', '#9a3448'], ['Burgundy', '#8c2f45'], ['Oxblood', '#8f3a3f'], ['Cabernet', '#82303e'], ['Port', '#7a2c44'],
+const MAIN_FAMILY = ['Deep reds and browns', [
+  ['Port', '#6b1d2b'], ['Cabernet', '#751e2c'], ['Burgundy', '#772134'], ['Bordeaux', '#7f1f2c'], ['Merlot', '#82222b'], ['Wine', '#89202b'],
+  ['Claret', '#8c2336'], ['Garnet', '#971927'], ['Deep red', '#a21a1b'], ['Sangria', '#a51d29'], ['Oxblood', '#782a24'], ['Mahogany', '#843825'],
+  ['Chestnut', '#7a3b2e'], ['Cordovan', '#6e3b34'], ['Cocoa', '#6f5a58'], ['Espresso', '#4e3b36'], ['Rosewood', '#9a5a55'], ['Brick', '#9c3e2c'],
 ]];
 const FAMILIES = [
   ['Neutrals', [
@@ -116,15 +139,15 @@ const ALL_ACCENTS = [MAIN_FAMILY, ...FAMILIES].flatMap(([, list]) => list);
 // at least 4.5:1 on black. It's the star, the logo's "Lineup", and any
 // text in the main color; the deeper main color stays on fills.
 //
-// (2026-12-09: "needs to be more of a burgundy/brown/dark red"). Dark reds
-// work because the star is an ICON and "Lineup" is LARGE text: both only
-// need 3:1 on black (WCAG), and every dark red here clears 3.1. Small text
-// in the trademark color (day headers, instrument names) gets the same hue
-// lifted to 4.8:1 automatically.
+// (2026-12-09: "it needs to be a wine / deep red... these are quite pink").
+// True wines: hue on the red side (12-28 in OKLCH, never toward magenta),
+// dark and rich. On black they read 1.6-2.5:1, so the star and "Lineup" keep
+// their true color and get their visibility from a glow in a brighter
+// version of the same red. Small text uses a brick-leaning lift, or cream.
 const TRADEMARKS_DARK = [
-  ['Claret', '#a04760'], ['Burgundy', '#a5435a'], ['Wine', '#9e4766'], ['Sangria', '#a93f53'], ['Garnet', '#aa4049'],
-  ['Oxblood', '#9e4c4e'], ['Cordovan', '#96544b'], ['Mahogany', '#a15141'], ['Brick', '#ad4c3f'], ['Rust red', '#b35537'],
-];
+  ['Port', '#6b1d2b'], ['Cabernet', '#751e2c'], ['Burgundy', '#772134'], ['Bordeaux', '#7f1f2c'], ['Merlot', '#82222b'], ['Oxblood', '#782a24'],
+  ['Wine', '#89202b'], ['Claret', '#8c2336'], ['Mahogany', '#843825'], ['Garnet', '#971927'], ['Deep red', '#a21a1b'], ['Sangria', '#a51d29'],
+]
 const TRADEMARKS_BRIGHT = [
   ['Merlot glow', '#cb6271'], ['Wine light', '#d4687a'], ['Cranberry', '#d9566e'], ['Garnet glow', '#d45563'],
   ['Pomegranate', '#e04a5e'], ['Raspberry', '#e0607f'], ['Cherry neon', '#ff4d6a'], ['Rosewood', '#d08288'],
@@ -139,6 +162,7 @@ const STAGES = [
 // (2026-12-09: "left to right glow cascade is confirmed"). What's left to
 // tune is its colors and feel.
 const MOSAIC_COLORS = [
+  ['trademark', 'Mosaic colors: shades of the trademark red'],
   ['family', 'Mosaic colors: many shades of the main color'],
   ['wine', 'Mosaic colors: wine (merlot, oxblood, rose, gold, teal)'],
   ['rosewood', 'Mosaic colors: rosewood + golds + teal'],
@@ -150,6 +174,20 @@ const MOSAIC_COLORS = [
 // wine, berry, raspberry, rose, coral-pink and plum. Lighter shades get a
 // little less chroma so they read as blush, not candy. All bright enough to
 // glow on black.
+// Deep reds get their own fan: hues lean from the red toward brick and
+// rust (never toward pink), lightness stays low to mid (wine, crimson,
+// garnet, ember, rust), chroma stays rich.
+function deepRedPool(base, spread) {
+  const [, C0, rawH] = hexToOklch(base);
+  const H0 = rawH > 300 ? rawH - 360 : rawH; // magenta-side reds fan from just below 0
+  const C = Math.max(C0, 0.13);
+  const out = [];
+  for (let i = 0; i < 9; i++) {
+    const h = Math.min(60, Math.max(16, H0 - 0.25 * spread + (1.25 * spread * i) / 8));
+    for (const L of [0.36, 0.43, 0.5, 0.57, 0.64]) out.push(oklchToHex(L, C * (1.1 - (L - 0.36) * 0.6), h));
+  }
+  return [...new Set(out)];
+}
 function familyPool(accent, spread) {
   const [, C0, H0] = hexToOklch(accent);
   const C = Math.max(C0, 0.1);
@@ -192,13 +230,16 @@ const LOOKS = [
   // trademark, a softer cascade (smoother, less flicker, one twinkle)
   { id: 'zach-1209b', name: 'Your pick 2', note: 'mauve fills, garnet trademark (Dec 9)', accent: '#d4b8c8', trademark: '#d45563', stage: 'off', chipGlow: 0.6,
     light: { colors: 'family', spread: 35, fill: 'tiles', tile: 3, smooth: 0.63, flicker: 0.18, every: 10, twinkles: 1, hold: 1.4 } },
-  { id: 'merlot', name: 'Merlot', note: 'rich red, wine mosaic', accent: '#b04a5a', stage: 'off', chipGlow: 0.6,
-    light: { colors: 'family', spread: 40, twinkles: 2, smooth: 0.3, flicker: 0.25, every: 10, hold: 1.2 } },
-  { id: 'oxblood', name: 'Oxblood', note: 'deeper, browner red', accent: '#8f3a3f', stage: 'off', chipGlow: 0.6,
-    light: { colors: 'family', spread: 35, twinkles: 2, smooth: 0.35, flicker: 0.2, every: 10, hold: 1.4 } },
-  { id: 'rosewood-main', name: 'Rosewood', note: 'lighter, dusty pink-red', accent: '#c27a7e', stage: 'off', chipGlow: 0.6,
-    light: { colors: 'family', spread: 45, twinkles: 2, smooth: 0.3, flicker: 0.3, every: 10, hold: 1.2 } },
-]
+  // true wines (2026-12-09): the red is the trademark AND the mosaic
+  { id: 'wine', name: 'Wine', note: 'wine everywhere, wine mosaic', accent: '#89202b', trademark: '#89202b', stage: 'off', chipGlow: 0.6,
+    light: { colors: 'trademark', spread: 30, fill: 'tiles', tile: 3, smooth: 0.35, flicker: 0.2, every: 10, twinkles: 2, hold: 1.4 } },
+  { id: 'cocoa-wine', name: 'Cocoa & wine', note: 'your cocoa fills, wine trademark', accent: '#6f5a58', trademark: '#89202b', stage: 'off', chipGlow: 0.6,
+    light: { colors: 'trademark', spread: 30, fill: 'tiles', tile: 3, smooth: 0.35, flicker: 0.2, every: 10, twinkles: 2, hold: 1.4 } },
+  { id: 'oxblood', name: 'Oxblood', note: 'browner red, ember mosaic', accent: '#782a24', trademark: '#782a24', stage: 'off', chipGlow: 0.6,
+    light: { colors: 'trademark', spread: 40, fill: 'tiles', tile: 3, smooth: 0.4, flicker: 0.2, every: 10, twinkles: 2, hold: 1.4 } },
+  { id: 'garnet', name: 'Garnet', note: 'brightest of the deep reds', accent: '#971927', trademark: '#971927', stage: 'off', chipGlow: 0.6,
+    light: { colors: 'trademark', spread: 30, fill: 'tiles', tile: 3, smooth: 0.35, flicker: 0.2, every: 10, twinkles: 2, hold: 1.4 } },
+];
 
 // ---- the light show ----
 // One flare of light: a smooth bell with a soft dip just before the peak
@@ -257,7 +298,11 @@ function mosaicTexture(pool, tile) {
   }
   return { url: cv.toDataURL('image/png'), size: `${size}px ${size}px` };
 }
-function mosaicPool(light, accent, venueColors) {
+function mosaicPool(light, accent, venueColors, tm) {
+  if (light.colors === 'trademark') {
+    const [, C, H] = hexToOklch(tm);
+    return isRed(H, C) ? deepRedPool(tm, light.spread) : familyPool(tm, light.spread);
+  }
   if (light.colors === 'family') return familyPool(accent, light.spread);
   if (light.colors === 'venue' && venueColors.length >= 3) return venueColors;
   return POOLS[light.colors] ?? POOLS.wine;
@@ -317,7 +362,8 @@ function lightCss(light, n, pool) {
       color: color-mix(in srgb, #fff8f2 calc(var(--g) * 38%), color-mix(in srgb, var(--mc) calc(var(--m) * 100%), var(--lab-base)));
       text-shadow: 0 0 calc(2px + 8px * var(--g)) color-mix(in srgb, var(--mc) calc((var(--m) * 45 + var(--g) * 50) * 1%), transparent),
         0 0 calc(8px + 24px * var(--g)) color-mix(in srgb, var(--mc) calc((var(--m) * 22 + var(--g) * 45) * 1%), transparent),
-        0 0 4px color-mix(in srgb, var(--accent) calc(var(--r) * (1 - var(--m)) * 35%), transparent); }`);
+        0 0 4px color-mix(in srgb, var(--tm-glow, var(--accent)) calc(var(--r) * (1 - var(--m)) * 55%), transparent),
+        0 0 12px color-mix(in srgb, var(--tm-glow, var(--accent)) calc(var(--r) * (1 - var(--m)) * 25%), transparent); }`);
     if (light.fill === 'tiles') {
       // (2026-12-09: "every single pixel full of color, like a mosaic").
       // A copy of the letter sits on top, filled with a tile image made from
@@ -326,7 +372,7 @@ function lightCss(light, n, pool) {
       out.push(`html[data-lab-glow=mosaic] .lab-l::after { content: attr(data-ch); position: absolute; left: 0; top: 0;
         background-image: var(--mosaic); background-size: var(--mosaic-size); background-position: var(--mx) var(--my);
         -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-        opacity: var(--m); filter: brightness(calc(1 + var(--g) * 0.55)) saturate(calc(1 + var(--g) * 0.3)); pointer-events: none; }`);
+        opacity: var(--m); filter: brightness(calc(1 + var(--g) * 0.3)) saturate(calc(1 + var(--g) * 0.6)); pointer-events: none; }`);
     }
   }
   return out.join('\n');
@@ -341,9 +387,10 @@ const CSS = `
 @property --m { syntax: '<number>'; inherits: true; initial-value: 0; }
 .lab-l { display: inline-block; position: relative; white-space: pre; --g: 0; --w: 0.3;
   color: color-mix(in srgb, var(--lab-peak) calc(var(--g) * 100%), var(--lab-base));
-  text-shadow: 0 0 calc(3px + (2px + 7px * var(--w)) * var(--g)) color-mix(in srgb, var(--accent) calc((var(--r) * 60 + var(--g) * 40) * 1%), transparent),
-    0 0 calc(12px + (32px * var(--w) - 2px) * var(--g)) color-mix(in srgb, var(--accent) calc((var(--r) * 35 + var(--g) * (55 + 10 * var(--w))) * 1%), transparent),
-    0 0 calc(64px * var(--w) * var(--g)) color-mix(in srgb, var(--accent) calc(var(--w) * var(--g) * 60%), transparent); }
+  --halo: var(--tm-glow, var(--accent));
+  text-shadow: 0 0 calc(3px + (2px + 7px * var(--w)) * var(--g)) color-mix(in srgb, var(--halo) calc((var(--r) * 60 + var(--g) * 40) * 1%), transparent),
+    0 0 calc(12px + (32px * var(--w) - 2px) * var(--g)) color-mix(in srgb, var(--halo) calc((var(--r) * 35 + var(--g) * (55 + 10 * var(--w))) * 1%), transparent),
+    0 0 calc(64px * var(--w) * var(--g)) color-mix(in srgb, var(--halo) calc(var(--w) * var(--g) * 60%), transparent); }
 @media (prefers-reduced-motion: reduce) { html[data-lab-glow] .lab-l { animation: none !important; } }
 /* stage light: a soft pool of light behind the header, scrolls away */
 html[data-lab-stage] body { background-repeat: no-repeat; background-position: 50% 0; }
@@ -360,7 +407,10 @@ html[data-lab-chips] .chip.on { background: color-mix(in srgb, var(--vc) 16%, #0
 html[data-lab-chips] .filterbar.collapsible.collapsed { overflow: visible; clip-path: inset(-30px); }
 html[data-lab-chips] .filterbar.collapsed .chip[data-lab-hide] { visibility: hidden; }
 /* a saved venue's star glows softly in the trademark */
-html[data-lab-acctext] .chip-star.starred { text-shadow: 0 0 8px color-mix(in srgb, var(--trademark) 70%, transparent); }
+html[data-lab-acctext] .chip-star.starred, html[data-lab-acctext] .picks-btn:not(.on) .picks-star {
+  text-shadow: 0 0 3px color-mix(in srgb, var(--tm-glow) 80%, transparent), 0 0 10px color-mix(in srgb, var(--tm-glow) 55%, transparent); }
+/* the wordmark's resting letters glow softly in the trademark's light */
+html[data-lab-acctext] :is(.brand-note, .brand-accent, .city-badge) { text-shadow: 0 0 4px color-mix(in srgb, var(--tm-glow) 55%, transparent), 0 0 14px color-mix(in srgb, var(--tm-glow) 25%, transparent); }
 .style-lab .tm { background: #121212; border: 1px solid #2a2a2a; border-radius: 10px; padding: 10px; display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 .style-lab .tm .bigstar { font-size: 34px; line-height: 1; }
 .style-lab .tm .word { font-family: 'Abril Fatface', Georgia, serif; font-size: 22px; }
@@ -488,11 +538,13 @@ function StyleLab() {
   // the trademark, or (until one is picked) the main color's own text shade
   // tm: the trademark itself (star, "Lineup", city name). accText: the
   // same hue lifted for small text.
+  const [smallText, setSmallText] = useState(saved.smallText === 'cream' ? 'cream' : 'brick');
   const tm = trademark ?? textShade(accent);
-  const accText = textShade(tm);
+  const accText = smallTextShade(tm, smallText);
+  const tmGlow = glowShade(tm);
   // saved raw: null means "follow the main color", so a reload doesn't
   // freeze the derived shade into a picked trademark
-  const picks = { look, accent, trademark, stage, chipGlow, light };
+  const picks = { look, accent, trademark, smallText, stage, chipGlow, light };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -501,7 +553,7 @@ function StyleLab() {
     flag('labStage', today || stage === 'off' ? null : stage);
     flag('labGlow', today || light.glow === 'off' ? null : light.glow);
     if (today) {
-      for (const k of ['--accent', '--on-accent', '--accent-text']) root.style.removeProperty(k);
+      for (const k of ['--accent', '--on-accent', '--accent-text', '--trademark', '--tm-glow']) root.style.removeProperty(k);
       delete root.dataset.labAcctext;
     }
     else {
@@ -511,6 +563,7 @@ function StyleLab() {
       root.style.setProperty('--on-accent', onAccent(accent));
       root.style.setProperty('--accent-text', accText);
       root.style.setProperty('--trademark', tm);
+      root.style.setProperty('--tm-glow', tmGlow);
       if (accText !== accent || trademark) root.dataset.labAcctext = '1';
       else delete root.dataset.labAcctext;
     }
@@ -544,15 +597,15 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
   // the tile image, rebuilt with new colors on each run
   useEffect(() => {
     if (light.fill !== 'tiles') return;
-    const { url, size } = mosaicTexture(mosaicPool(light, accent, venueNeon()), light.tile);
+    const { url, size } = mosaicTexture(mosaicPool(light, accent, venueNeon(), tm), light.tile);
     document.documentElement.style.setProperty('--mosaic', `url("${url}")`);
     document.documentElement.style.setProperty('--mosaic-size', size);
-  }, [lightKey, accent, replay]);
+  }, [lightKey, accent, tm, replay]);
   useEffect(() => {
     let el = document.getElementById('lab-anim');
     if (!el) el = document.head.appendChild(Object.assign(document.createElement('style'), { id: 'lab-anim' }));
-    el.textContent = lightCss(light, letterCount(), mosaicPool(light, accent, venueNeon()));
-  }, [lightKey, accent, replay]); // replay re-rolls the mosaic's colors
+    el.textContent = lightCss(light, letterCount(), mosaicPool(light, accent, venueNeon(), tm));
+  }, [lightKey, accent, tm, replay]); // replay re-rolls the mosaic's colors
 
   // "Plays every N s" replays the show on a timer
   useEffect(() => {
@@ -606,7 +659,7 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
           <button key={lk.id} className={look === lk.id ? 'on' : ''} onClick={() => applyLook(lk)}>
             <div className="dots">
               <span style={{ background: lk.accent }} />
-              {(lk.light.colors === 'venue' ? ['#e63946', '#3a86ff', '#ffbe0b'] : (lk.light.colors === 'family' ? familyPool(lk.accent, lk.light.spread ?? 40).filter((_, i) => i % 15 === 7) : [...new Set(POOLS[lk.light.colors])].slice(0, 3))).map((c) => <span key={c} style={{ background: c }} />)}
+              {(lk.light.colors === 'venue' ? ['#e63946', '#3a86ff', '#ffbe0b'] : (lk.light.colors === 'trademark' ? deepRedPool(lk.trademark ?? lk.accent, lk.light.spread ?? 30).filter((_, i) => i % 15 === 8) : lk.light.colors === 'family' ? familyPool(lk.accent, lk.light.spread ?? 40).filter((_, i) => i % 15 === 7) : [...new Set(POOLS[lk.light.colors])].slice(0, 3))).map((c) => <span key={c} style={{ background: c }} />)}
             </div>
             {lk.name}<i>{lk.note}</i>
           </button>
@@ -615,34 +668,35 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
 
       <div className="h">Trademark color</div>
       <div className="tm">
-        <span className="bigstar" style={{ color: tm, textShadow: `0 0 14px ${tm}99` }}>&#9733;</span>
+        <span className="bigstar" style={{ color: tm, textShadow: `0 0 4px ${tmGlow}cc, 0 0 16px ${tmGlow}88` }}>&#9733;</span>
         <div>
-          <span className="word" style={{ color: tm }}>Lineup</span>
+          <span className="word" style={{ color: tm, textShadow: `0 0 4px ${tmGlow}8c, 0 0 14px ${tmGlow}40` }}>Lineup</span>
           <span style={{ color: accText, fontSize: 11.5, marginLeft: 8, fontStyle: 'italic' }}>bass</span>
           <div className="mini">
             <span className="fchip" style={{ background: '#2a0f12', border: '1px solid #ff4d4d', boxShadow: '0 0 8px #ff4d4d55' }}>
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#ff4d4d' }} />Vanguard
-              <span style={{ color: tm, fontSize: 13, textShadow: `0 0 8px ${tm}bb` }}>&#9733;</span>
+              <span style={{ color: tm, fontSize: 13, textShadow: `0 0 3px ${tmGlow}cc, 0 0 10px ${tmGlow}8c` }}>&#9733;</span>
             </span>
-            <span className="fpill"><span style={{ color: tm }}>&#9733;</span> My clubs</span>
+            <span className="fpill"><span style={{ color: tm, textShadow: `0 0 3px ${tmGlow}cc, 0 0 10px ${tmGlow}8c` }}>&#9733;</span> My clubs</span>
           </div>
         </div>
       </div>
       <div className="pick" style={{ marginTop: 0 }}>
         <div><b>{TRADEMARKS.find(([, c]) => c === tm)?.[0] ?? (trademark ? 'Custom' : 'From the main color')}</b>
-          <code>{tm} · {contrast(tm, '#121212').toFixed(1)}:1{tm !== accText ? ` · small text ${accText}` : ''}</code></div>
+          <code>{tm} · glow {tmGlow} · small text {accText}</code></div>
       </div>
-      {[['Dark reds', TRADEMARKS_DARK], ['Brighter reds', TRADEMARKS_BRIGHT]].map(([fam, list]) => (
+      {[['Wines and deep reds', TRADEMARKS_DARK]].map(([fam, list]) => (
         <div key={fam}>
           <div className="fam">{fam}</div>
-          <div className="sw" style={{ gridTemplateColumns: `repeat(${list.length}, 1fr)` }}>
+          <div className="sw" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
             {list.map(([n, c]) => (
               <button key={c} title={n} className={c === trademark ? 'on' : ''} style={{ background: c, height: 22 }} onClick={() => { setLook(null); setToday(false); setTrademark(c); }} />
             ))}
           </div>
         </div>
       ))}
-      {trademark && <button className="more" onClick={() => setTrademark(null)}>Use the main color's own shade</button>}
+      {sel(smallText, edit(setSmallText), [['brick', 'Small text: a lighter, brick-leaning red'], ['cream', 'Small text: cream (no red)']])}
+      {trademark && <button className="more" onClick={() => edit(setTrademark)(null)}>Use the main color for the trademark</button>}
 
       <div className="h">Main color (buttons, borders, glow)</div>
       <div className="pick">
@@ -661,7 +715,7 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
       ))}
       <button className="more" onClick={() => setMore((v) => !v)}>{more ? 'Fewer colors' : 'More colors'}</button>
       <div className="fam">Fine-tune</div>
-      {slider('Lightness', +aL.toFixed(3), (v) => setLch(v, aC, aH), 0.45, 0.97, 0.005, (v) => Math.round(v * 100))}
+      {slider('Lightness', +aL.toFixed(3), (v) => setLch(v, aC, aH), 0.3, 0.97, 0.005, (v) => Math.round(v * 100))}
       {slider('Color', +aC.toFixed(3), (v) => setLch(aL, v, aH), 0, 0.2, 0.002, (v) => (v < 0.012 ? 'neutral' : Math.round((v / 0.2) * 100)))}
       {slider('Hue', Math.round(aH), (v) => setLch(aL, Math.max(aC, 0.004), v), 0, 360, 1, (v) => `${v}°`)}
 
@@ -669,8 +723,8 @@ html[data-lab-acctext][data-lab-acctext] :is(.chip-star.starred, .picks-btn:not(
       {sel(light.colors, setL('colors'), MOSAIC_COLORS)}
       {sel(light.fill, setL('fill'), [['tiles', 'Fill: mosaic tiles inside every letter'], ['solid', 'Fill: one color per letter']])}
       {light.fill === 'tiles' && slider('Tile size', light.tile, setL('tile'), 1, 8, 0.5, (v) => (v <= 1.5 ? 'pixel-fine' : v >= 6 ? `chunky, ${v}px` : `${v}px`))}
-      {light.colors === 'family' && slider('Spread', light.spread, setL('spread'), 5, 80, 1, (v) => (v < 15 ? 'tight shades' : v > 55 ? `wide, ${v}°` : `${v}°`))}
-      <div className="strip">{mosaicPool(light, accent, venueNeon()).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
+      {(light.colors === 'family' || light.colors === 'trademark') && slider('Spread', light.spread, setL('spread'), 5, 80, 1, (v) => (v < 15 ? 'tight shades' : v > 55 ? `wide, ${v}°` : `${v}°`))}
+      <div className="strip">{mosaicPool(light, accent, venueNeon(), tm).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
       {slider('Hold the mosaic', light.hold, setL('hold'), 0, 4, 0.1, (v) => (v === 0 ? 'flash only' : `${v.toFixed(1)}s`))}
       {slider('Smoothness', light.smooth, setL('smooth'), 0, 1, 0.01, (v) => (v < 0.15 ? 'crisp' : v > 0.8 ? 'soft' : Math.round(v * 100)))}
       {slider('Flicker', light.flicker, setL('flicker'), 0, 1, 0.01, (v) => (v === 0 ? 'none' : Math.round(v * 100)))}
